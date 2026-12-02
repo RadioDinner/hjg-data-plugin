@@ -6,3 +6,5 @@ JYF date source: "Course start date (Recommended)"
 Mentees with no JYF Course record: "Only count mentees that have started since January 2026"
 --- 2026-12-02 ---
 merge it to main
+--- 2026-12-02 ---
+I applied 9959 and ran a sync

@@ -1,0 +1,9 @@
+--- 2026-12-02 ---
+[Attached: screenshot of the Supabase organization Usage page — Free Plan, billing cycle 30 Nov 2026 - 31 Dec 2026, "All projects". Banner: grace period started, previous cycle exceeded Cached Egress, grace ends 24 Dec 2026. Storage Size 0.811 / 1 GB (81%), Database Size 0.185 / 0.5 GB (37%), Log Ingestion 0.119 / 1 GB, Cached Egress 0.276 / 5 GB (6%), Egress 0.184 / 5 GB (4%).]
+I want to review my usage and make sure there isn't anything I'm missing. The storage size is what catches my eye. Is that mostly peoples pictures? If it is, I want an archive tool, where I can "export" old & sold, or old & expired ads and their contents and back up them offline.
+
+--- 2026-12-02 ---
+why repo are you in
+
+--- 2026-12-02 ---
+attach TheProductEngine and detach hjg-data-plugin

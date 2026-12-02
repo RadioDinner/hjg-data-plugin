@@ -5,6 +5,13 @@ Working notes for resuming this project in a future session. Last updated
 **024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
 same day; 023 (§005 cohort settings) follows below.
 
+## Note (2026-12-02, session 026 — branch cleanup review, no app change)
+
+Reviewed the 10 open `claude/*` branches. All are either contained in `main`, superseded, or held
+only session-log files; those log files were copied onto `claude/brave-ptolemy-vt31wd`
+(not yet on `main`). No branch deleted yet — waiting on the user. Detail:
+`Session log/026_2026-12-02/session_log.md`. The START HERE below is unchanged.
+
 ## ▶ START HERE (2026-12-02, session 024c — v0.17.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it to main". `main` had moved (sessions 024 and 024b landed the
