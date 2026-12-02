@@ -8,6 +8,9 @@ import type {
   CAAppointment,
   CAClient as CAClientEntity,
   CACoach,
+  CACourse,
+  CACourseClientParticipant,
+  CACourseGroupParticipant,
   CAEngagement,
   CAEngagementTemplate,
   CAInvoice,
@@ -206,6 +209,32 @@ export class CAClient {
         dateTo: opts.dateTo,
         ClientID: opts.clientId,
         CoachID: opts.coachId,
+      }),
+    );
+  }
+
+  // READ-ONLY: Course.getAll / Course.getAllClientParticipants /
+  // Course.getAllGroupParticipants only. A participant's startDate is day 1 of
+  // their course timeline, the closest thing CA exposes to "first lesson
+  // dispensed". includeCompleted is set so finished runs are returned too.
+  async getCourses(): Promise<CACourse[]> {
+    return asArray<CACourse>(await this.call(CA_FN.courseGetAll, {}));
+  }
+
+  async getCourseClientParticipants(courseId: number): Promise<CACourseClientParticipant[]> {
+    return asArray<CACourseClientParticipant>(
+      await this.call(CA_FN.courseGetAllClientParticipants, {
+        CourseID: courseId,
+        includeCompleted: true,
+      }),
+    );
+  }
+
+  async getCourseGroupParticipants(courseId: number): Promise<CACourseGroupParticipant[]> {
+    return asArray<CACourseGroupParticipant>(
+      await this.call(CA_FN.courseGetAllGroupParticipants, {
+        CourseID: courseId,
+        includeCompleted: true,
       }),
     );
   }

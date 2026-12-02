@@ -553,6 +553,16 @@ body {
   color: var(--ok-text);
   font-size: 11px;
 }
+.leg-people {
+  max-height: 460px;
+  /* Scroll inside the list instead of widening the outer table on phones. */
+  max-width: calc(100vw - 72px);
+  overflow: auto;
+}
+.leg-people__note {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
 .cohort-people__left {
   margin: 8px 0 0;
   font-size: 13px;

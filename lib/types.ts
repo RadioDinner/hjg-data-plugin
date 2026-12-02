@@ -130,6 +130,44 @@ export interface CAEngagementTemplate {
   allocation?: number;
 }
 
+// Course.getAll — the Courses clients can be added to.
+export interface CACourse {
+  ID: number;
+  CoachID?: number;
+  name?: string;
+  dayDuration?: number;
+  itemTimeOption?: string;
+}
+
+// Course.getAllClientParticipants — one client's run through a Course.
+// `startDate` is day 1 of their timeline (when the first items go out).
+export interface CACourseClientParticipant {
+  ID: number;
+  ClientID?: number;
+  clientFirstName?: string;
+  clientLastName?: string;
+  startDate?: string;
+  dayOf?: number;
+  isPaused?: boolean;
+  unpauseDate?: string;
+  isComplete?: boolean;
+  dateCompleted?: string;
+}
+
+// Course.getAllGroupParticipants — a Group's run through a Course, with the
+// members it includes.
+export interface CACourseGroupParticipant {
+  ID: number;
+  groupName?: string;
+  includedMembers?: { ClientID?: number; clientName?: string }[];
+  startDate?: string;
+  dayOf?: number;
+  isPaused?: boolean;
+  unpauseDate?: string;
+  isComplete?: boolean;
+  dateCompleted?: string;
+}
+
 // "Submissions" = signups and/or purchases for an Offering.
 export interface CAOfferingSubmission {
   ID: number;
@@ -346,6 +384,26 @@ export interface CaEngagementTemplateRow {
   duration: number | null;
   allocation_unit: string | null;
   allocation: number | null;
+}
+
+// Mirror row for ca_course_participants (migration 9959). One row per client
+// per course run; a group run fans out to one row per included member.
+export interface CaCourseParticipantRow {
+  id: string; // "c:<participant ID>" or "g:<group participant ID>:<client ID>"
+  participant_id: number;
+  kind: "client" | "group";
+  course_id: number;
+  course_name: string | null;
+  client_id: number | null;
+  client_name: string | null;
+  group_name: string | null;
+  start_raw: string | null;
+  start_date: string | null;
+  day_of: number | null;
+  is_paused: boolean | null;
+  is_complete: boolean | null;
+  date_completed: string | null;
+  synced_at?: string;
 }
 
 export type SyncTrigger = "manual" | "scheduled";

@@ -1,10 +1,64 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-12-02 (session 024 — **§004 Meetings to Freedom rebuilt, v0.16.0, MERGED TO `main`**).
-Read **024** first; 023 (§005 cohort settings) follows below it.
+2026-12-02 (session 024c — **§011 expandable stage legs, v0.17.0, MERGED TO `main`**). Read
+**024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
+same day; 023 (§005 cohort settings) follows below.
 
-## ▶ START HERE (2026-12-02, session 024 — v0.16.0, MERGED TO `main`)
+## ▶ START HERE (2026-12-02, session 024c — v0.17.0, MERGED TO `main`)
+
+**Merged:** on the user's "merge it to main". `main` had moved (sessions 024 and 024b landed the
+same day, up to v0.16.2), so `main` was merged into the branch first (conflicts only in this file
+and `package.json`), the version became **`0.17.0`** (the branch had said 0.16.0), and `main` was
+then fast-forwarded. The chip must read `v0.17.0` once Vercel deploys `main`. This session's log
+folder is `024_2026-12-02c`.
+
+**What shipped:** Metrics §011 "Pipeline timing" stage-leg rows open (▸) into the mentees
+behind each number, with the two dates measured between, days, sort and CSV export. New rules,
+from the user: **Discovery → JumpStart** = discovery call → first JYF lesson (the JYF Course
+start date; CA has no per-lesson data). **JumpStart → 4x** = that date → the earlier of the
+first 1-on-1 mentoring meeting or the creation of a 4x engagement. Both legs count only mentees
+who **started on or after 2026-01-01**. Later legs unchanged.
+
+**⚠ USER ACTION:** apply **`9959_ca_course_participants.sql`** (Supabase SQL Editor,
+re-runnable), then run a sync and read the run note. Until then the card shows a notice and
+uses the JumpStart stage date for the JYF point. The sync finds the course by a name containing
+"jumpstart" / "jyf"; if none matches, the run note lists the course names.
+
+**Code:** `lib/pipelineLegs.ts` (pure, verify **§34**), sync step in `lib/sync.ts`
+(`Course.getAll` + participants, about 3 extra CA calls per sync), `fetchPipelineLegInputs` in
+`src/db.ts`, `PipelineTimingCard.tsx`. Help article updated.
+
+**Gates (on the merged tree):** typecheck ✓ · verify ✓ · lint 0 errors / 14 pre-existing ✓ · prettier ✓ · build ✓.
+Render-checked with stubbed data. Not checked against live data or the live CA Course API.
+
+**Open:** confirm my reading of "started since January 2026" (a floor on the two JYF legs only,
+by system start date). **Next migration number is `9958`.**
+Session 023's user action (9960) and 021b's (9961, 9962) still stand if not yet confirmed.
+## ▶ Previous START HERE (2026-12-02, session 024b — v0.16.2, MERGED TO `main`)
+
+**What shipped:** the email that carries the pay-stub PDF has new wording
+(`lib/paystubEmail.ts`, `paystubEmailContent`): "Your pay stub for <month> is attached as a PDF.
+If you have any questions, please let me know. Thank you!" signed "Derrick Wengerd - Admin &
+Finance / Hope Journey Guide". Mentor emails share the template and got the same change. Subject
+line and the fine print inside the PDF stubs are unchanged.
+
+**Merged:** on the user's "merge it brother". `main` had moved (session 024's v0.16.0 landed the
+same day), so this was a real merge commit, not a fast-forward; the version became `0.16.1`
+(the branch had said 0.15.1). The chip must read `v0.16.1` once Vercel deploys `main`.
+
+**Gates (on the merged tree):** typecheck ✓ · verify ✓ · prettier ✓ · build ✓. No real send.
+
+**Also merged (v0.16.2, fast-forward, on the user's "main"):** the closing fine print on the stubs now matches the
+email — "If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin &
+Finance, Hope Journey Guide" — in both PDFs (`lib/payStubPdf.ts`) and both printed stubs
+(`lib/payStub.ts`, `lib/hourlyPay.ts`). typecheck ✓ · verify ✓ · build ✓; no PDF was opened to
+eyeball it. The chip must read `v0.16.2` once Vercel deploys. **Next:** nothing owed from this session. Session 024's
+and 023's notes below still stand.
+
+Full detail: `Session log/024_2026-12-02b/session_log.md`.
+
+## ▶ Previous START HERE (2026-12-02, session 024 — v0.16.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it to main so I can test it", `main` was fast-forwarded to
 the branch head (no merge commit). The chip must read `v0.16.0` once Vercel deploys `main`.

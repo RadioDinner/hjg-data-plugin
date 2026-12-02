@@ -168,4 +168,7 @@ export const CA_FN = {
   engagementGetTemplates: "Engagement.getTemplates",
   invoiceGetAll: "Invoice.getAll",
   invoiceGetPayments: "Invoice.getPayments",
+  courseGetAll: "Course.getAll",
+  courseGetAllClientParticipants: "Course.getAllClientParticipants",
+  courseGetAllGroupParticipants: "Course.getAllGroupParticipants",
 };

@@ -26,6 +26,12 @@ import {
   type FreedomMenteeInput,
 } from "../lib/freedom.js";
 import {
+  computePipelineLegs,
+  isJyfCourseName,
+  type PipelineLegInputs,
+} from "../lib/pipelineLegs.js";
+import type { EffectiveMentee } from "../lib/menteeView.js";
+import {
   computeJyfVsMentoring,
   computeJyfVsMentoringAsOf,
   engagementStateAsOf,
@@ -5113,6 +5119,11 @@ console.log("[30] Pay stubs by email — recipient rules, email content, PDF lay
   );
   assert(em.text.includes("mentor payment statement"), "mentor wording");
   assert(
+    em.text.endsWith("Derrick Wengerd - Admin & Finance\nHope Journey Guide") &&
+      em.html.includes("Derrick Wengerd - Admin &amp; Finance<br/>Hope Journey Guide"),
+    "signed by Admin & Finance",
+  );
+  assert(
     !/<style|var\(|display:\s*flex/i.test(em.html),
     "email HTML is client-safe (no <style>, var(), flex)",
   );
@@ -5844,6 +5855,122 @@ console.log("[33] Mentor pay cost by month — piece work + hourly as a cost (co
   const empty = computeMentorPayCost({ members: [], builds: [], today, now, fromYm: "2026-09" });
   eq(empty.months.length, 1, "no data → just the months asked for");
   eq(empty.total.netMarginPerMeeting, null, "no meetings → no per-meeting figure");
+}
+
+console.log("[34] Pipeline timing legs with members (computePipelineLegs, Metrics 011)");
+{
+  const today = "2026-12-02";
+  const mk = (o: Partial<EffectiveMentee> & { id: string }): EffectiveMentee =>
+    ({
+      clientId: null,
+      name: o.id,
+      ownerCoachName: null,
+      discoveryDate: null,
+      jumpstartDate: null,
+      tier4xDate: null,
+      tier2xDate: null,
+      tier1xDate: null,
+      graduationDate: null,
+      startDate: o.discoveryDate ?? null,
+      isTest: false,
+      ...o,
+    }) as EffectiveMentee;
+  const mentees = [
+    // Meeting comes before the 4x engagement is created → ends by meeting.
+    mk({ id: "Ann", clientId: 1, discoveryDate: "2026-02-01", jumpstartDate: "2026-03-01" }),
+    // 4x engagement created before any 1-on-1 → ends by engagement.
+    mk({ id: "Ben", clientId: 2, discoveryDate: "2026-03-01", ownerCoachName: "Harry" }),
+    // Started before the floor → out of both JYF legs, still in the later ones.
+    mk({
+      id: "Old",
+      clientId: 3,
+      discoveryDate: "2025-06-01",
+      tier4xDate: "2025-08-01",
+      tier2xDate: "2025-12-01",
+    }),
+    // Started in 2026 but has no JYF course record → not measurable.
+    mk({ id: "NoCourse", clientId: 4, discoveryDate: "2026-04-01", jumpstartDate: "2026-04-10" }),
+    // In JYF, no meeting or 4x engagement yet → in dc_js only.
+    mk({ id: "Waiting", clientId: 5, discoveryDate: "2026-10-01" }),
+    mk({ id: "Test", clientId: 6, discoveryDate: "2026-02-01", isTest: true }),
+  ];
+  const inputs: PipelineLegInputs = {
+    hasCourseData: true,
+    jyfStartByClient: new Map([
+      [1, "2026-02-11"],
+      [2, "2026-03-21"],
+      [3, "2025-06-15"],
+      [5, "2026-10-08"],
+      [6, "2026-02-02"],
+    ]),
+    meetingsByClient: new Map([
+      // One before the JYF date (ignored), then the one that counts.
+      [1, ["2026-02-05", "2026-03-13", "2026-04-01"]],
+      [2, ["2026-05-01"]],
+      // A booked future meeting has not happened yet.
+      [5, ["2026-12-20"]],
+    ]),
+    tier4xCreatedByClient: new Map([
+      [1, ["2026-03-20"]],
+      [2, ["2026-04-10"]],
+    ]),
+  };
+  const legs = computePipelineLegs(mentees, inputs, today);
+  const by = new Map(legs.map((l) => [l.key, l]));
+  const dc = by.get("dc_js")!;
+  eq(dc.members.map((m) => m.name).join(","), "Ben,Ann,Waiting", "dc_js members, longest first");
+  eq(dc.n, 3, "dc_js n (pre-2026, no-course and test mentees left out)");
+  eq(dc.members[1].from, "2026-02-01", "Ann: from = discovery call");
+  eq(dc.members[1].to, "2026-02-11", "Ann: to = JYF course start, not the JumpStart stage date");
+  eq(dc.members[1].days, 10, "Ann: 10 days");
+  eq(dc.avgDays, 12, "dc_js avg = (20+10+7)/3");
+  eq(dc.medianDays, 10, "dc_js median");
+  eq(dc.startedSince, "2026-01-01", "dc_js carries the start-date floor");
+  eq(dc.jyfFallback, false, "course data present → no fallback");
+  eq(dc.members[0].ownerCoachName, "Harry", "member carries the mentor");
+
+  const js = by.get("js_4x")!;
+  eq(js.n, 2, "js_4x n (Waiting has no end point yet)");
+  const ann = js.members.find((m) => m.name === "Ann")!;
+  eq(ann.from, "2026-02-11", "Ann: js_4x starts at the JYF date");
+  eq(ann.to, "2026-03-13", "Ann: first 1-on-1 on/after JYF beats the 4x creation");
+  eq(ann.toBasis, "meeting", "Ann: ended by meeting");
+  eq(ann.days, 30, "Ann: 30 days");
+  const ben = js.members.find((m) => m.name === "Ben")!;
+  eq(ben.to, "2026-04-10", "Ben: 4x engagement created before the first meeting");
+  eq(ben.toBasis, "engagement", "Ben: ended by engagement");
+  eq(ben.days, 20, "Ben: 20 days");
+  eq(js.avgDays, 25, "js_4x avg");
+
+  // Later legs: unchanged rule, all-time, and they list members too.
+  const l42 = by.get("4x_2x")!;
+  eq(l42.n, 1, "4x_2x still counts the pre-2026 mentee");
+  eq(l42.members[0].days, 122, "Old: Aug 1 → Dec 1");
+  eq(l42.startedSince, null, "later legs have no start-date floor");
+  eq(l42.members[0].toBasis, null, "no end basis outside js_4x");
+
+  // A custom floor moves who counts.
+  const all = computePipelineLegs(mentees, inputs, today, "2025-01-01");
+  eq(all.find((l) => l.key === "dc_js")!.n, 4, "floor 2025 → Old counts in dc_js");
+
+  // No course data → the JumpStart stage date stands in, and the leg says so.
+  const fb = computePipelineLegs(mentees, { ...inputs, hasCourseData: false }, today);
+  const fbDc = fb.find((l) => l.key === "dc_js")!;
+  eq(fbDc.jyfFallback, true, "fallback flagged");
+  eq(fbDc.members.map((m) => m.name).join(","), "Ann,NoCourse", "fallback uses stage dates");
+  eq(fbDc.members[0].to, "2026-03-01", "fallback: Ann's JumpStart stage date");
+  eq(fb.find((l) => l.key === "4x_2x")!.jyfFallback, false, "later legs never flag");
+
+  // With no floor and stage-date inputs only, the later legs match aggregateLegDurations.
+  const agg = new Map(aggregateLegDurations(mentees).map((l) => [l.key, l]));
+  for (const k of ["4x_2x", "2x_1x", "1x_grad", "dc_grad"]) {
+    eq(by.get(k)!.n, agg.get(k)!.n, `${k}: n matches aggregateLegDurations`);
+    eq(by.get(k)!.avgDays, agg.get(k)!.avgDays, `${k}: avg matches aggregateLegDurations`);
+  }
+
+  eq(isJyfCourseName("JumpStart Your Freedom"), true, "JYF course by name");
+  eq(isJyfCourseName("2. Jump Start your freedom (Waiting List)"), true, "spacing tolerated");
+  eq(isJyfCourseName("Mentor Training"), false, "other courses ignored");
 }
 
 console.log("");

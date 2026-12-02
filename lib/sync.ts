@@ -13,6 +13,7 @@ import {
 import { caDateParts } from "./metrics.js";
 import { deriveMenteeCaRecords, toMenteeCaUpsertRow } from "./menteeJourney.js";
 import { planClientIdClaims } from "./notionCsv.js";
+import { isJyfCourseName } from "./pipelineLegs.js";
 import type {
   CAAppointment,
   SyncTrigger,
@@ -24,6 +25,7 @@ import type {
   CaEngagementRow,
   CaInvoiceRow,
   CaEngagementTemplateRow,
+  CaCourseParticipantRow,
 } from "./types.js";
 
 export class SyncInProgressError extends Error {
@@ -176,6 +178,75 @@ async function syncEngagementTemplateRows(
     allocation: t.allocation ?? null,
   }));
   return chunkedUpsert(admin, "ca_engagement_templates", rows);
+}
+
+// Pull who is in the "JumpStart Your Freedom" Course(s) and when each started,
+// into ca_course_participants. A participant's start date is day 1 of their
+// course timeline (the first lesson going out): the JumpStart point of the
+// pipeline-timing card (Metrics 011). Only courses whose name reads as JYF are
+// pulled (1 call for the course list + 2 per matching course).
+async function syncJyfCourseParticipantRows(
+  admin: ReturnType<typeof getAdminClient>,
+  ca: CAClient,
+  warnings: string[],
+): Promise<number> {
+  const courses = await ca.getCourses();
+  const jyf = courses.filter((c) => isJyfCourseName(c.name));
+  if (jyf.length === 0) {
+    const names = courses.map((c) => c.name ?? `#${c.ID}`).join("; ");
+    warnings.push(`No JumpStart Your Freedom course found by name. Courses: ${names || "none"}`);
+    return 0;
+  }
+  const rows: CaCourseParticipantRow[] = [];
+  for (const course of jyf) {
+    const courseName = course.name ?? null;
+    for (const p of await ca.getCourseClientParticipants(course.ID)) {
+      rows.push({
+        id: `c:${p.ID}`,
+        participant_id: p.ID,
+        kind: "client",
+        course_id: course.ID,
+        course_name: courseName,
+        client_id: p.ClientID ?? null,
+        client_name: fullName(p.clientFirstName, p.clientLastName) || null,
+        group_name: null,
+        start_raw: p.startDate ?? null,
+        start_date: dateParts(p.startDate).date,
+        day_of: p.dayOf ?? null,
+        is_paused: p.isPaused ?? null,
+        is_complete: p.isComplete ?? null,
+        date_completed: dateParts(p.dateCompleted).date,
+      });
+    }
+    // Group runs are best-effort: most accounts add clients one by one.
+    try {
+      for (const g of await ca.getCourseGroupParticipants(course.ID)) {
+        for (const m of g.includedMembers ?? []) {
+          if (m.ClientID == null) continue;
+          rows.push({
+            id: `g:${g.ID}:${m.ClientID}`,
+            participant_id: g.ID,
+            kind: "group",
+            course_id: course.ID,
+            course_name: courseName,
+            client_id: m.ClientID,
+            client_name: m.clientName ?? null,
+            group_name: g.groupName ?? null,
+            start_raw: g.startDate ?? null,
+            start_date: dateParts(g.startDate).date,
+            day_of: g.dayOf ?? null,
+            is_paused: g.isPaused ?? null,
+            is_complete: g.isComplete ?? null,
+            date_completed: dateParts(g.dateCompleted).date,
+          });
+        }
+      }
+    } catch (e) {
+      if (e instanceof BudgetExhaustedError) throw e;
+      warnings.push(`Course group participants skipped (${courseName}): ${sanitizeError(e)}`);
+    }
+  }
+  return chunkedUpsert(admin, "ca_course_participants", rows);
 }
 
 // Standalone refresh of just the engagement-template mirror — for the Company
@@ -452,6 +523,21 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult> {
     } catch (e) {
       if (e instanceof BudgetExhaustedError) throw e;
       warnings.push(`Engagement templates skipped: ${sanitizeError(e)}`);
+    }
+
+    // JumpStart Your Freedom course start dates feed the pipeline-timing card
+    // (Metrics 011). Best-effort; before migration 9959 the upsert fails and
+    // the run note names the migration.
+    try {
+      records += await syncJyfCourseParticipantRows(admin, ca, warnings);
+    } catch (e) {
+      if (e instanceof BudgetExhaustedError) throw e;
+      const msg = sanitizeError(e);
+      warnings.push(
+        /ca_course_participants/i.test(msg)
+          ? "JYF course start dates not stored: apply migration 9959_ca_course_participants.sql and re-sync"
+          : `JYF course participants skipped: ${msg}`,
+      );
     }
 
     // Materialize the Mentee-management CA layer from the freshly-synced mirror.

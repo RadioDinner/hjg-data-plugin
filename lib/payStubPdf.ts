@@ -612,7 +612,9 @@ export function mentorStubPdfDoc(m: PayStubModel): PdfDocDefinition {
   });
   for (const r of m.rows) content.push(menteeBreakdown(r, m, pct));
   content.push(
-    finePrint(["Questions about any line? Reply to this statement and HJG will walk through it."]),
+    finePrint([
+      "If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin & Finance, Hope Journey Guide",
+    ]),
   );
 
   return { ...baseDoc(title, m.approved), content };
@@ -723,7 +725,7 @@ export function hourlyStubPdfDoc(m: HourlyStubModel): PdfDocDefinition {
   content.push(
     finePrint([
       `Hours are taken from the time sheet you submitted for ${m.monthLabel}; the total is each line's hours × its rate${m.mixedRates ? " (some work is paid at a different rate — the Rate column shows which)" : ""}${m.pieces.length ? ", plus the piece-work items listed" : ""}${hasAdj ? ", plus the adjustment shown" : ""}. `,
-      "Questions about any line? Reply to this statement and HJG will walk through it with you.",
+      "If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin & Finance, Hope Journey Guide",
     ]),
   );
   return { ...baseDoc(title, m.approved), content };

@@ -169,11 +169,10 @@ export function paystubEmailContent(input: {
   const text = [
     `Hi ${first},`,
     "",
-    `Your ${what} for ${month} is attached as a PDF. It shows how the total was calculated, line by line.`,
+    `Your ${what} for ${month} is attached as a PDF. If you have any questions, please let me know. Thank you!`,
     "",
-    "Questions about any line? Just reply to this email and HJG will walk through it with you.",
-    "",
-    "— HJG",
+    "Derrick Wengerd - Admin & Finance",
+    "Hope Journey Guide",
   ].join("\n");
   const p = (s: string, extra = "") =>
     `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#2f3226;${extra}">${s}</p>`;
@@ -188,9 +187,8 @@ export function paystubEmailContent(input: {
 ${p(`<span style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#5c6a45;text-transform:uppercase;">${input.kind === "mentor" ? "Mentor payment statement" : "Staff payment statement"}</span>`, "margin-bottom:6px;")}
 ${p(`<span style="font-size:24px;line-height:30px;">${escHtml(month)}</span>`, "margin-bottom:18px;")}
 ${p(`Hi ${escHtml(first)},`)}
-${p(`Your ${what} for <strong>${escHtml(month)}</strong> is attached as a PDF. It shows how the total was calculated, line by line.`)}
-${p("Questions about any line? Just reply to this email and HJG will walk through it with you.")}
-${p("— HJG", "margin-bottom:8px;")}
+${p(`Your ${what} for <strong>${escHtml(month)}</strong> is attached as a PDF. If you have any questions, please let me know. Thank you!`)}
+${p("Derrick Wengerd - Admin &amp; Finance<br/>Hope Journey Guide", "margin-bottom:8px;")}
 </td></tr>
 </table>
 </td></tr>
