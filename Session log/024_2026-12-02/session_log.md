@@ -49,6 +49,8 @@ made-up people. Not checked against live data.
    it up on reload.
 
 ## Wrap (user: "wrap this session")
-State at wrap: `main` = branch head, v0.16.0, deploying on Vercel. No migration added; next
-migration number is still `9959`. The user is testing card 004 on the live app next. Nothing
+State at wrap: two parallel sessions (024b, 024c) landed on `main` the same day, so `main` is
+now **v0.17.0** and includes this session's §004 work. This branch was merged up to `main`
+(clean, no conflicts) before the final push. This session added no migration; 024c took
+`9959`, so see `HANDOFF.md` for the next number. The user is testing card 004 on the live app next. Nothing
 else is in progress.
