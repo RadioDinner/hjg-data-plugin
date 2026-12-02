@@ -5,6 +5,24 @@ Working notes for resuming this project in a future session. Last updated
 **024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
 same day; 023 (§005 cohort settings) follows below.
 
+## ▶ START HERE (2026-12-02, session 027 — v0.18.0, ON BRANCH `claude/vibrant-brahmagupta-1buory`, NOT merged)
+
+**What shipped (branch only):** §004 "Meetings to Freedom!" per-mentee table now sits under its
+own **▸ Mentees (N)** toggle (remembered in `localStorage["hjg.chartcard.tableFold:<title>"]`,
+default open) and, when open, in a box about 340 px tall (`min(340px, 50vh)`) that scrolls on its
+own with the header row pinned. Done as a new optional `ChartCard` prop `tableFold={{ label }}`
+(`MetricsView.tsx`), so any other long card table can opt in. CSS `.table-fold*` in
+`src/styles.css`. Help article `metrics.freedom` updated. **No migration** (next is still `9958`).
+
+**Gates:** typecheck ✓ · verify ✓ · lint 0 errors / 14 pre-existing ✓ · prettier ✓ · build ✓.
+The scroll box and pinned header were render-checked with the real stylesheet on static markup
+(1200 px and 390 px); the toggle itself was not clicked in a running app, and nothing was checked
+against live data.
+
+**Next:** user says whether to merge to `main` (chip would read `v0.18.0`). Open: whether the
+box height suits them, and whether other long tables should get the same treatment.
+Detail: `Session log/027_2026-12-02/session_log.md`. The session 024c notes below still stand.
+
 ## Note (2026-12-02, session 026 — branch cleanup review, no app change)
 
 Reviewed the 10 open `claude/*` branches. All were either contained in `main`, superseded, or held
@@ -13,7 +31,7 @@ only session-log files; those log files were copied over and **merged to `main`*
 the `claude/*` branches themselves, including this session's `claude/brave-ptolemy-vt31wd`. Detail:
 `Session log/026_2026-12-02/session_log.md`. The START HERE below is unchanged.
 
-## ▶ START HERE (2026-12-02, session 024c — v0.17.0, MERGED TO `main`)
+## ▶ Previous START HERE (2026-12-02, session 024c — v0.17.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it to main". `main` had moved (sessions 024 and 024b landed the
 same day, up to v0.16.2), so `main` was merged into the branch first (conflicts only in this file

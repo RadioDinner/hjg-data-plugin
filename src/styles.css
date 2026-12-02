@@ -921,6 +921,33 @@ body {
   gap: 18px;
 }
 
+/* A long ChartCard table under its own toggle, in a box that scrolls on its own
+   (§004's one row per mentee). The header row stays pinned while scrolling. */
+.table-fold {
+  width: 100%;
+}
+.table-fold__toggle {
+  font-weight: 600;
+  padding: 4px 0;
+}
+.table-fold__scroll {
+  margin-top: 8px;
+  max-height: min(340px, 50vh);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+}
+.table-fold__scroll .table {
+  border: 0;
+}
+.table-fold__scroll .table th {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+  /* collapsed borders don't travel with a sticky cell; draw the bottom edge */
+  box-shadow: 0 1px 0 var(--line-strong);
+}
+
 /* --- modal --- */
 .modal {
   position: fixed;

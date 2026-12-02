@@ -489,7 +489,7 @@ The status comes from the Mentees tab: the hand-set status wins, else the Notion
 
 ### Graph and table
 - The graph shows how many mentees fall in each meeting-count range, per outcome.
-- The table lists every measured mentee; Export CSV downloads it.
+- The table lists every measured mentee; Export CSV downloads it. Click **Mentees (N)** above the table to hide or show it (the choice is remembered). When open, the table scrolls inside its own box with the header row pinned.
 
 ### Source
 - \`mentees\` (status) + \`ca_appointments\` (1-on-1 mentoring). Pure math in \`lib/freedom.ts\`.`,

@@ -340,6 +340,7 @@ function ChartCard({
   sectionId,
   exportCsv,
   settings,
+  tableFold,
 }: {
   title: string;
   children: ReactElement;
@@ -355,8 +356,29 @@ function ChartCard({
   // card's own settings (e.g. §005's cohort settings). `badge` shows how many
   // settings are in effect, so a tweaked card is recognizable at a glance.
   settings?: { onClick: () => void; title: string; badge?: number };
+  // For a long table (e.g. §004's one row per mentee): the table sits under its
+  // own ▸ toggle (remembered per card) and, when open, in a fixed-height box
+  // that scrolls with the header row pinned, so the cards below stay in reach.
+  tableFold?: { label: string };
 }) {
   const storageKey = `hjg.chartcard.view:${title}`;
+  const foldKey = `hjg.chartcard.tableFold:${title}`;
+  const [tableOpen, setTableOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(foldKey) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggleTable = () =>
+    setTableOpen((prev) => {
+      try {
+        window.localStorage.setItem(foldKey, prev ? "closed" : "open");
+      } catch {
+        /* best-effort */
+      }
+      return !prev;
+    });
   const [view, setView] = useState<ChartCardView>(() => {
     if (!table || typeof window === "undefined") return "both";
     const saved = window.localStorage.getItem(storageKey);
@@ -436,7 +458,28 @@ function ChartCard({
             </ResponsiveContainer>
           </div>
         )}
-        {showTable && table && (
+        {showTable && table && tableFold && (
+          <div className="table-fold">
+            <button
+              type="button"
+              className="row-toggle table-fold__toggle"
+              aria-expanded={tableOpen}
+              onClick={toggleTable}
+              title={tableOpen ? "Hide the table" : "Show the table"}
+            >
+              <span className="row-toggle__chev" aria-hidden="true">
+                {tableOpen ? "▾" : "▸"}
+              </span>
+              {tableFold.label} ({num(table.rows.length)})
+            </button>
+            {tableOpen && (
+              <div className="table-scroll table-fold__scroll" tabIndex={0}>
+                <ChartDataTable columns={table.columns} rows={table.rows} details={table.details} />
+              </div>
+            )}
+          </div>
+        )}
+        {showTable && table && !tableFold && (
           <div className="table-scroll" style={{ width: "100%" }}>
             <ChartDataTable columns={table.columns} rows={table.rows} details={table.details} />
           </div>
@@ -2226,6 +2269,7 @@ export function MetricsView() {
               helpId="metrics.freedom"
               sectionId="metrics.freedom"
               table={freedomTable}
+              tableFold={{ label: "Mentees" }}
               extra={
                 <>
                   <p className="view__hint">
