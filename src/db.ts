@@ -468,6 +468,9 @@ export type {
   NotionStatusMapping,
 } from "../lib/menteeView";
 export { computeFunnel } from "../lib/menteeFunnel";
+import { EMPTY_LEG_INPUTS, type PipelineLegInputs } from "../lib/pipelineLegs";
+export { computePipelineLegs, EMPTY_LEG_INPUTS, JYF_LEGS_STARTED_SINCE } from "../lib/pipelineLegs";
+export type { LegDetail, LegMember, PipelineLegInputs } from "../lib/pipelineLegs";
 export type { FunnelReport, FunnelStageStat, FunnelExits } from "../lib/menteeFunnel";
 // Notion CSV ingestion (pure parse/match; the upsert lives in upsertMenteeNotion).
 export {
@@ -1231,6 +1234,82 @@ async function fetchAllEngagements(): Promise<EngagementRow[]> {
     if (batch.length < pageSize) break;
   }
   return out;
+}
+
+// Metrics 011 "Pipeline timing": the dates the first two legs are measured
+// between that the `mentees` table does not hold. One fetch per card load.
+//  - JYF Course start per client (ca_course_participants, migration 9959). A
+//    missing table or an empty mirror is not an error: `hasCourseData` is false
+//    and the card falls back to the JumpStart stage date, with a notice.
+//  - every 1-on-1 mentoring meeting date per client (status A, group excluded);
+//  - the creation date of each client's 4x engagements.
+export async function fetchPipelineLegInputs(): Promise<PipelineLegInputs> {
+  const pageSize = 1000;
+  const fetchMeetings = async () => {
+    const out: { client_id: number | null; start_date: string | null }[] = [];
+    for (let f = 0; ; f += pageSize) {
+      const { data, error } = await supabase
+        .from("ca_appointments")
+        .select("client_id,start_date")
+        .eq("category", "mentoring")
+        .eq("status", "A")
+        .order("id", { ascending: true })
+        .range(f, f + pageSize - 1);
+      if (error) throw new Error(error.message);
+      const batch = (data ?? []) as typeof out;
+      out.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    return out;
+  };
+  const fetchCourseStarts = async () => {
+    const out: { client_id: number | null; start_date: string | null }[] = [];
+    for (let f = 0; ; f += pageSize) {
+      const { data, error } = await supabase
+        .from("ca_course_participants")
+        .select("client_id,start_date")
+        .order("id", { ascending: true })
+        .range(f, f + pageSize - 1);
+      if (error) return null; // pre-9959 database
+      const batch = (data ?? []) as typeof out;
+      out.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    return out;
+  };
+  const [meetings, engagements, courseStarts] = await Promise.all([
+    fetchMeetings(),
+    fetchAllEngagements(),
+    fetchCourseStarts(),
+  ]);
+
+  const inputs: PipelineLegInputs = {
+    ...EMPTY_LEG_INPUTS,
+    jyfStartByClient: new Map(),
+    meetingsByClient: new Map(),
+    tier4xCreatedByClient: new Map(),
+  };
+  const push = (map: Map<number, string[]>, id: number, d: string) => {
+    const arr = map.get(id);
+    if (arr) arr.push(d);
+    else map.set(id, [d]);
+  };
+  for (const a of meetings) {
+    if (a.client_id != null && a.start_date)
+      push(inputs.meetingsByClient, a.client_id, a.start_date);
+  }
+  for (const e of engagements) {
+    if (e.client_id == null || !e.date_added) continue;
+    if (engagementTier(e.name) === "4x")
+      push(inputs.tier4xCreatedByClient, e.client_id, e.date_added);
+  }
+  for (const c of courseStarts ?? []) {
+    if (c.client_id == null || !c.start_date) continue;
+    const cur = inputs.jyfStartByClient.get(c.client_id);
+    if (!cur || c.start_date < cur) inputs.jyfStartByClient.set(c.client_id, c.start_date);
+  }
+  inputs.hasCourseData = inputs.jyfStartByClient.size > 0;
+  return inputs;
 }
 
 // "JYF vs Active Mentoring" — the engagement rows behind the card. Reads every
@@ -2931,6 +3010,7 @@ export const RAW_TABLES = [
   "ca_appointments",
   "ca_clients",
   "ca_coaches",
+  "ca_course_participants",
   "ca_engagements",
   "ca_engagement_templates",
   "ca_invoices",

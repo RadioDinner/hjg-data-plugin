@@ -307,14 +307,24 @@ Pure logic in \`lib/menteeFunnel.ts\` + \`lib/menteeView.ts\`.`,
     body: `How long mentees take to move through each leg of the pipeline: **Discovery → JumpStart → 4x → 2x → 1x → Graduation**.
 
 ### Logic
-- For each leg, the **average / median** are over only the mentees where **both endpoints exist**, so a small **n** stays honest. Dates are the **effective** ones from the Mentees source of truth (your hand corrections win over CA); **test** mentees are excluded. All-time — not tied to the date range.
+- For each leg, the **average / median** are over only the mentees where **both endpoints exist**, so a small **n** stays honest. **Test** mentees are excluded. Not tied to the date range.
+- **Discovery → JumpStart** runs from the **discovery call** to the **first JumpStart Your Freedom lesson**. CoachAccountable does not report single lesson dispenses, so this is the day the mentee **started the JYF course** (day 1, when the first lesson goes out).
+- **JumpStart → 4x** runs from that JYF date to the **earlier** of: their **first 1-on-1 mentoring meeting** on or after it (any engagement; group sessions and future bookings don't count), or the day a **4x engagement was created** for them in CoachAccountable.
+- Those two legs count only mentees who **started on or after January 1, 2026** (system start: discovery → JumpStart → JYF → first meeting). A mentee with no JYF course record is not counted in them.
+- The later legs (**4x → 2x → 1x → Graduation**) are all-time and use the **effective** stage dates from the Mentees source of truth (your hand corrections win over CA).
+
+### See who is in a leg
+- Click a **stage leg** row in the table (▸) to open the **mentees behind the number**: name, mentor, the **two dates** the span was measured between, and the days. JumpStart → 4x also says whether it **ended by** a meeting or by the 4x engagement. Click a column to sort; **Export CSV** downloads the list.
+
+### JYF course dates
+- The course start dates come from the sync (\`ca_course_participants\`, migration **9959**). Until that migration is applied and a sync has run, the card says so and uses the **JumpStart stage date** instead (first meeting on the JumpStart engagement, else its start date).
 - Filter by **status**, **current tier**, or **owner**. The **Discovery → graduation** total is summarized in the **"Avg time to graduate"** tile rather than charted as its own bar.
 
 ### Compare start-date cohorts
 - Tick **Compare start-date cohorts** to split the roster into two start-date bands — "started between N and M months ago" — and compare them (default **A = 0–3 mo ago** vs **B = 4–6 mo ago**, editable). A mentee's **start** is their **system start** (discovery → JumpStart → JYF → first meeting), the same basis as days in system.
 - Compare mode shows, per cohort: **Mentees**, **Avg days in system**, **Avg time to graduate**, **% graduated**, the **stage-leg durations** (paired bars + Δ), and the **current-tier mix**. **Δ = A − B**; for durations a negative Δ means A is faster. Newer cohorts naturally show fewer days/graduates and smaller n.
 
-Pure logic in \`lib/menteeView.ts\` (leg durations) + \`lib/cohortCompare.ts\` (cohort split).`,
+Pure logic in \`lib/pipelineLegs.ts\` (legs + members) + \`lib/cohortCompare.ts\` (cohort split).`,
   },
 
   "journeys.aggregate": {

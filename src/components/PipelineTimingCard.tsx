@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -15,7 +15,10 @@ import {
   fetchCompanyOptions,
   stageColorsFromRaw,
   toEffectiveMentee,
-  aggregateLegDurations,
+  fetchPipelineLegInputs,
+  computePipelineLegs,
+  EMPTY_LEG_INPUTS,
+  JYF_LEGS_STARTED_SINCE,
   inStartWindow,
   summarizeCohort,
   startWindowLabel,
@@ -25,11 +28,14 @@ import {
   type CohortStats,
   type StartWindow,
   type CohortTier,
+  type LegDetail,
+  type PipelineLegInputs,
 } from "../db";
+import { SortableTable, type SortColumn } from "./SortableTable";
 import { HelpButton } from "./HelpDrawer";
 import { CollapsibleCard } from "./Collapsible";
 import { useChartTokens } from "../theme";
-import { pct, signed, signedPp } from "../format";
+import { fmtDate, pct, signed, signedPp } from "../format";
 
 // Pipeline-timing leg -> stage-palette index of the stage the leg leads INTO.
 // (0 Discovery, 1 JumpStart, 2 4x, 3 2x, 4 1x, 5 Graduation.)
@@ -71,12 +77,72 @@ const toCohortInput = (m: EffectiveMentee) => ({
   inSourceOfTruth: true,
 });
 
+// The people behind one leg: each mentee with the two dates the span was
+// measured between. Sortable; exports to CSV.
+function LegPeople({ leg }: { leg: LegDetail }) {
+  const showBasis = leg.key === "js_4x";
+  const columns: SortColumn[] = [
+    { key: "name", label: "Mentee" },
+    { key: "mentor", label: "Mentor" },
+    { key: "from", label: leg.fromLabel },
+    { key: "to", label: leg.toLabel },
+    ...(showBasis ? [{ key: "basis", label: "Ended by" }] : []),
+    {
+      key: "days",
+      label: "Days",
+      numeric: true,
+      format: (r) =>
+        Number(r.days) < 60 ? `${r.days}` : `${r.days} (${humanizeDays(Number(r.days))})`,
+    },
+  ];
+  const rows = leg.members.map((m) => ({
+    name: m.name,
+    mentor: m.ownerCoachName,
+    from: m.from,
+    to: m.to,
+    basis:
+      m.toBasis === "meeting"
+        ? "First 1-on-1 meeting"
+        : m.toBasis === "engagement"
+          ? "4x engagement created"
+          : null,
+    days: m.days,
+  }));
+  return (
+    <div className="leg-people">
+      {leg.startedSince && (
+        <p className="muted leg-people__note">
+          Only mentees who started on or after {fmtDate(leg.startedSince)} count in this leg.
+          {leg.jyfFallback &&
+            " No JYF course dates are stored yet, so the JumpStart date shown is the JumpStart stage date, not the first lesson."}
+        </p>
+      )}
+      <SortableTable
+        columns={columns}
+        rows={rows}
+        exportName={`pipeline-timing-${leg.key}`}
+        emptyText="No mentee has both dates for this leg."
+      />
+    </div>
+  );
+}
+
 // Board-level pipeline-leg timing (the former Journeys §102), now a Metrics card
 // reading the materialized mentees table. Includes the start-date cohort compare.
 export function PipelineTimingCard() {
   const ct = useChartTokens();
   const [mentees, setMentees] = useState<EffectiveMentee[]>([]);
   const [stageColors, setStageColors] = useState<string[]>(DEFAULT_STAGE_COLORS);
+  const [legInputs, setLegInputs] = useState<PipelineLegInputs>(EMPTY_LEG_INPUTS);
+  const [legInputsLoaded, setLegInputsLoaded] = useState(false);
+  const [openLegs, setOpenLegs] = useState<Set<string>>(new Set());
+  const toggleLeg = (key: string) =>
+    setOpenLegs((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const [error, setError] = useState<string | null>(null);
   const today = useMemo(() => ymdToday(), []);
 
@@ -84,6 +150,13 @@ export function PipelineTimingCard() {
     let cancelled = false;
     fetchMentees()
       .then((rows) => !cancelled && setMentees(rows.map((r) => toEffectiveMentee(r, today))))
+      .catch((e) => !cancelled && setError(String(e)));
+    fetchPipelineLegInputs()
+      .then((i) => {
+        if (cancelled) return;
+        setLegInputs(i);
+        setLegInputsLoaded(true);
+      })
       .catch((e) => !cancelled && setError(String(e)));
     fetchCompanyOptions()
       .then((o) => !cancelled && setStageColors(stageColorsFromRaw(o.journeys_stage_colors)))
@@ -132,7 +205,10 @@ export function PipelineTimingCard() {
     });
   }, [mentees, statusF, tierF, ownerF]);
 
-  const legs = useMemo(() => aggregateLegDurations(cohort), [cohort]);
+  const legs = useMemo(
+    () => computePipelineLegs(cohort, legInputs, today),
+    [cohort, legInputs, today],
+  );
   const counts = useMemo(() => {
     let active = 0;
     let graduated = 0;
@@ -164,8 +240,14 @@ export function PipelineTimingCard() {
     () => cohort.filter((m) => inStartWindow(m.startDate, winB, today)),
     [cohort, bFrom, bTo, today],
   );
-  const legsA = useMemo(() => aggregateLegDurations(cohortA), [cohortA]);
-  const legsB = useMemo(() => aggregateLegDurations(cohortB), [cohortB]);
+  const legsA = useMemo(
+    () => computePipelineLegs(cohortA, legInputs, today),
+    [cohortA, legInputs, today],
+  );
+  const legsB = useMemo(
+    () => computePipelineLegs(cohortB, legInputs, today),
+    [cohortB, legInputs, today],
+  );
   const statsA: CohortStats = useMemo(() => summarizeCohort(cohortA.map(toCohortInput)), [cohortA]);
   const statsB: CohortStats = useMemo(() => summarizeCohort(cohortB.map(toCohortInput)), [cohortB]);
   const gradA = legsA.find((l) => l.key === "dc_grad");
@@ -208,9 +290,24 @@ export function PipelineTimingCard() {
     >
       <p className="view__hint">
         Average time each leg of the journey takes (Discovery → JumpStart → 4x → 2x → 1x →
-        Graduation), across every mentee where both ends are known (n shown per leg). Off the
-        Mentees source of truth (effective dates); test mentees excluded. All-time.
+        Graduation), across every mentee where both ends are known (n shown per leg). Test mentees
+        excluded. Open a leg in the table to see the mentees and the two dates behind each span.
       </p>
+      <p className="view__hint">
+        <strong>Discovery → JumpStart</strong> runs from the discovery call to the first JumpStart
+        Your Freedom lesson (the day they started the JYF course). <strong>JumpStart → 4x</strong>{" "}
+        runs from that lesson to their first 1-on-1 mentoring meeting or the creation of a 4x
+        engagement, whichever came first. Those two legs count only mentees who started on or after{" "}
+        {fmtDate(JYF_LEGS_STARTED_SINCE)}; the later legs are all-time.
+      </p>
+      {legInputsLoaded && !legInputs.hasCourseData && (
+        <div className="notice">
+          No JYF course start dates are stored yet. Apply migration{" "}
+          <code>9959_ca_course_participants.sql</code>, then run a sync. Until then the JumpStart
+          point is the JumpStart stage date (first meeting on the JumpStart engagement, else its
+          start date).
+        </div>
+      )}
 
       <div className="journey-filters">
         <label className="journey-filters__field">
@@ -554,7 +651,7 @@ export function PipelineTimingCard() {
               </ResponsiveContainer>
             </div>
             <div className="table-scroll" style={{ width: "100%" }}>
-              <table className="table">
+              <table className="table table--expandable">
                 <thead>
                   <tr>
                     <th>Stage leg</th>
@@ -564,27 +661,53 @@ export function PipelineTimingCard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayLegs.map((l) => (
-                    <tr key={l.key}>
-                      <td>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            width: 10,
-                            height: 10,
-                            borderRadius: 2,
-                            background: legColor(l.key),
-                            marginRight: 6,
-                            verticalAlign: "middle",
-                          }}
-                        />
-                        {l.label}
-                      </td>
-                      <td className="num">{l.n}</td>
-                      <td className="num">{humanizeDays(l.avgDays)}</td>
-                      <td className="num">{humanizeDays(l.medianDays)}</td>
-                    </tr>
-                  ))}
+                  {displayLegs.map((l, i) => {
+                    const isOpen = openLegs.has(l.key);
+                    const zebra = i % 2 === 1 ? "is-even" : "";
+                    return (
+                      <Fragment key={l.key}>
+                        <tr className={`${zebra} row--expandable`}>
+                          <td>
+                            <button
+                              type="button"
+                              className="row-toggle"
+                              aria-expanded={isOpen}
+                              onClick={() => toggleLeg(l.key)}
+                              title={
+                                isOpen
+                                  ? "Hide the mentees in this leg"
+                                  : "Show the mentees and dates behind this leg"
+                              }
+                            >
+                              <span className="row-toggle__chev" aria-hidden="true">
+                                {isOpen ? "▾" : "▸"}
+                              </span>
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  width: 10,
+                                  height: 10,
+                                  borderRadius: 2,
+                                  background: legColor(l.key),
+                                }}
+                              />
+                              {l.label}
+                            </button>
+                          </td>
+                          <td className="num">{l.n}</td>
+                          <td className="num">{humanizeDays(l.avgDays)}</td>
+                          <td className="num">{humanizeDays(l.medianDays)}</td>
+                        </tr>
+                        {isOpen && (
+                          <tr className={`row-detail ${zebra}`}>
+                            <td colSpan={4}>
+                              <LegPeople leg={l} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

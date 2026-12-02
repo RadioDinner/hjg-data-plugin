@@ -1,0 +1,6 @@
+--- 2026-12-02 ---
+I want to work on feature 011. I want the stage leg lines to be expandable, to see what mentees comprise those numbers, as well as see the dates between the points measured. For Discovery to JumpStart, show the date of their discovery call, to the date of their first Jumpstart your freedom lesson dispense. For JumpStart to 4x, show the date of their Jumpstart your freedom lesson dispense to their first 1 on 1 meeting with a mentor or the creation of a 4x engagement for them
+--- 2026-12-02 (AskUserQuestion answers) ---
+JYF date source: "Course start date (Recommended)"
+4x end point when both exist: "Earlier of the two (Recommended)"
+Mentees with no JYF Course record: "Only count mentees that have started since January 2026"

@@ -1,10 +1,39 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-10-28 (session 023 — **§005 cohort settings, v0.15.0, MERGED TO `main`**). Read **023**
-first; 022 (§005 export + drill-down) and 021b / 021 (pay stubs) follow below it.
+2026-12-02 (session 024 — **§011 expandable stage legs, v0.16.0, ON BRANCH, not merged**). Read
+**024** first; 023 (§005 cohort settings) follows below it.
 
-## ▶ START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
+## ▶ START HERE (2026-12-02, session 024 — v0.16.0, branch `claude/gallant-ptolemy-6rybps`)
+
+**Not merged to `main`.** Once merged and deployed the chip must read `v0.16.0`.
+
+**What shipped:** Metrics §011 "Pipeline timing" stage-leg rows open (▸) into the mentees
+behind each number, with the two dates measured between, days, sort and CSV export. New rules,
+from the user: **Discovery → JumpStart** = discovery call → first JYF lesson (the JYF Course
+start date; CA has no per-lesson data). **JumpStart → 4x** = that date → the earlier of the
+first 1-on-1 mentoring meeting or the creation of a 4x engagement. Both legs count only mentees
+who **started on or after 2026-01-01**. Later legs unchanged.
+
+**⚠ USER ACTION:** apply **`9959_ca_course_participants.sql`** (Supabase SQL Editor,
+re-runnable), then run a sync and read the run note. Until then the card shows a notice and
+uses the JumpStart stage date for the JYF point. The sync finds the course by a name containing
+"jumpstart" / "jyf"; if none matches, the run note lists the course names.
+
+**Code:** `lib/pipelineLegs.ts` (pure, verify **§34**), sync step in `lib/sync.ts`
+(`Course.getAll` + participants, about 3 extra CA calls per sync), `fetchPipelineLegInputs` in
+`src/db.ts`, `PipelineTimingCard.tsx`. Help article updated.
+
+**Gates:** typecheck ✓ · verify ✓ · lint 0 errors / 14 pre-existing ✓ · prettier ✓ · build ✓.
+Render-checked with stubbed data. Not checked against live data or the live CA Course API.
+
+**Open:** confirm my reading of "started since January 2026" (a floor on the two JYF legs only,
+by system start date); merge to `main` on the user's word. **Next migration number is `9958`.**
+Session 023's user action (9960) and 021b's (9961, 9962) still stand if not yet confirmed.
+
+Full detail: `Session log/024_2026-12-02/session_log.md`.
+
+## ▶ Previous START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it brother", `main` was fast-forwarded to the branch head (no
 merge commit). The chip must read `v0.15.0` once Vercel deploys `main`.
