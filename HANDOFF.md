@@ -1,10 +1,50 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-10-28 (session 023 — **§005 cohort settings, v0.15.0, MERGED TO `main`**). Read **023**
-first; 022 (§005 export + drill-down) and 021b / 021 (pay stubs) follow below it.
+2026-12-02 (session 024 — **§004 Meetings to Freedom rebuilt, v0.16.0, ON BRANCH, not merged**).
+Read **024** first; 023 (§005 cohort settings) follows below it.
 
-## ▶ START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
+## ▶ START HERE (2026-12-02, session 024 — v0.16.0, BRANCH `claude/busy-faraday-6u7s1g`, NOT MERGED)
+
+**Not merged:** the work is pushed to the branch only. The user has not said to merge. `main`
+is still v0.15.0.
+
+**What shipped:** §004 "Meetings to Freedom!" was rebuilt on the user's ask (the old card
+omitted 442 graduates for a missing JumpStart-completion or graduation date).
+- **Counting:** every 1-on-1 mentoring meeting a mentee has had, all-time, **no date window**
+  (the user chose "all of them"). Group sessions and meetings booked for a future day don't
+  count. Mentees with no 1-on-1 meeting are not measured (counted in `noMeetings`). Test and
+  IMN mentees are left out.
+- **Outcome groups:** Graduated · Quit (quit, fired, no mentoring, declined — the user chose
+  to count these as Quit) · Still active · No status. Status = hand ?? Notion ?? CA guess;
+  only a hand-set status is "confirmed".
+- **Card:** tiles (avg + median + count per outcome, mentees measured), a distribution chart
+  (mentees per meeting-count range, by outcome), a per-mentee table (also the CSV), and a
+  **Review mentees** button with a badge for unconfirmed statuses.
+- **Review dialog (§911, `FreedomReviewModal`):** lists the measured mentees (filter + search)
+  and has Graduated / Quit / Active buttons per row. A click confirms or sets the status. It
+  writes `mentees.status` through `saveMenteeHand` — the same field the Mentees tab edits, so
+  the funnel and pipeline cards follow it after a reload. Confirming keeps an exact status
+  (a Notion "declined" stays declined). No `status_date` is written.
+
+**Code:** `lib/freedom.ts` (rewritten: `computeMeetingsToFreedom`, `resolveFreedomOutcome`,
+`applyFreedomStatus`, `freedomDistribution`), `src/db.ts` `fetchFreedomReport`,
+`src/components/FreedomReviewModal.tsx`, `MetricsView.tsx` §004, verify **§14** (rewritten),
+help article `metrics.freedom`. **No migration.**
+
+**Gates:** typecheck ✓ · verify ✓ · lint 0 errors / 14 pre-existing ✓ · prettier ✓ · build ✓.
+Render-checked in headless Chromium against a network-stubbed Supabase (light, dark, 390 px);
+confirm and set each sent the expected `PATCH mentees`. Not checked against live data.
+
+**Next:** user looks at the card on real data, works through the To confirm list, and says
+whether to merge. Open questions: (1) whether an outcome date should be recorded when a status
+is set here; (2) whether mentees with no 1-on-1 meeting should be listed somewhere.
+**Next migration number is still `9959`.** Session 023's user action (apply 9960) and 021b's
+(9961, 9962) still stand if not yet confirmed.
+
+Full detail: `Session log/024_2026-12-02/session_log.md`.
+
+## ▶ Previous START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it brother", `main` was fast-forwarded to the branch head (no
 merge commit). The chip must read `v0.15.0` once Vercel deploys `main`.

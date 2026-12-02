@@ -19,7 +19,12 @@ import {
   type EngagementStageInput,
   type MeetingStageInput,
 } from "../lib/journey.js";
-import { computeMeetingsToFreedom, type FreedomMenteeInput } from "../lib/freedom.js";
+import {
+  computeMeetingsToFreedom,
+  applyFreedomStatus,
+  freedomDistribution,
+  type FreedomMenteeInput,
+} from "../lib/freedom.js";
 import {
   computeJyfVsMentoring,
   computeJyfVsMentoringAsOf,
@@ -3071,90 +3076,141 @@ console.log("[26] Update-Mentee transition options (parse/serialize)");
   eq(DEFAULT_TRANSITION_OPTIONS.length, 7, "seven seeded options");
 }
 
-console.log("[14] meetings to freedom (1-on-1 sessions JumpStart-end -> graduation)");
+console.log("[14] meetings to freedom (all 1-on-1 meetings per mentee, by outcome)");
 {
+  const mt = (date: string, isGroup = false) => ({ date, isGroup });
+  const base = { mentor: "Harry", handStatus: null, effectiveStatus: null, caStatus: null };
   const mentees: FreedomMenteeInput[] = [
     {
-      // JumpStart end wins as window start; group + out-of-window meetings excluded;
-      // graduation-day meeting counts (inclusive).
+      // Hand-set graduated: every 1-on-1 counts, whatever the date; group excluded.
+      ...base,
+      id: "a",
       clientId: 1,
       name: "Alice",
-      graduated: true,
-      graduationDate: "2026-06-30",
-      jumpstartEnd: "2026-01-31",
-      firstOngoingStart: "2026-02-01",
+      handStatus: "graduated",
+      effectiveStatus: "graduated",
       meetings: [
-        { date: "2026-01-15", isGroup: false }, // before window (JumpStart phase)
-        { date: "2026-02-10", isGroup: false }, // in window
-        { date: "2026-03-10", isGroup: true }, // group -> excluded
-        { date: "2026-04-10", isGroup: false }, // in window
-        { date: "2026-06-30", isGroup: false }, // on graduation day -> counts
-        { date: "2026-07-15", isGroup: false }, // after graduation
+        mt("2026-01-15"),
+        mt("2026-02-10"),
+        mt("2026-03-10", true),
+        mt("2026-04-10"),
+        mt("2026-07-15"),
       ],
     },
     {
-      // No JumpStart end -> falls back to first ongoing-tier start.
+      // Notion says graduated, nobody confirmed it.
+      ...base,
+      id: "b",
       clientId: 2,
       name: "Bob",
-      graduated: true,
-      graduationDate: "2026-05-31",
-      jumpstartEnd: null,
-      firstOngoingStart: "2026-03-01",
-      meetings: [
-        { date: "2026-03-05", isGroup: false },
-        { date: "2026-04-05", isGroup: false },
-      ],
+      effectiveStatus: "graduated",
+      meetings: [mt("2026-03-05"), mt("2026-04-05")],
     },
     {
+      // Fired counts as Quit and keeps its exact status.
+      ...base,
+      id: "c",
       clientId: 3,
       name: "Cara",
-      graduated: false,
-      graduationDate: null,
-      jumpstartEnd: "2026-01-01",
-      firstOngoingStart: "2026-02-01",
-      meetings: [{ date: "2026-03-01", isGroup: false }],
+      handStatus: "fired",
+      effectiveStatus: "fired",
+      meetings: [mt("2026-03-01")],
     },
     {
+      // Only CoachAccountable's guess.
+      ...base,
+      id: "d",
       clientId: 4,
       name: "Dan",
-      graduated: true,
-      graduationDate: "2026-05-01",
-      jumpstartEnd: null,
-      firstOngoingStart: null,
-      meetings: [],
-    }, // no window
+      caStatus: "active",
+      meetings: [mt("2026-05-01"), mt("2026-05-08"), mt("2026-05-15")],
+    },
     {
+      // No status anywhere and CA shows inactive -> needs a status.
+      ...base,
+      id: "e",
       clientId: 5,
       name: "Eve",
-      graduated: true,
-      graduationDate: "2026-05-01",
-      jumpstartEnd: "2026-06-01",
-      firstOngoingStart: null,
-      meetings: [],
-    }, // window starts after graduation (anomaly)
+      caStatus: "inactive",
+      meetings: [mt("2026-02-01"), mt("2026-02-08")],
+    },
+    // Graduated but only group sessions -> no 1-on-1 meeting, not measured.
+    {
+      ...base,
+      id: "f",
+      clientId: 6,
+      name: "Finn",
+      handStatus: "graduated",
+      effectiveStatus: "graduated",
+      meetings: [mt("2026-02-01", true)],
+    },
+    // IMN sits outside the funnel -> left out entirely.
+    {
+      ...base,
+      id: "g",
+      clientId: 7,
+      name: "Gus",
+      effectiveStatus: "imn",
+      meetings: [mt("2026-02-01")],
+    },
   ];
 
   const rep = computeMeetingsToFreedom(mentees);
-  eq(rep.n, 2, "two measurable graduated mentees (Alice, Bob)");
-  eq(rep.unmeasured, 2, "Dan (no window) + Eve (start after grad) unmeasured");
-  eq(rep.rows[0].name, "Alice", "rows sorted by meetings desc (Alice first)");
-  eq(rep.rows[0].meetings, 3, "Alice: Feb10 + Apr10 + Jun30 (group + out-of-window excluded)");
-  eq(rep.rows[0].windowStart, "2026-01-31", "Alice window starts at JumpStart end date");
-  const bob = rep.rows.find((r) => r.name === "Bob")!;
-  eq(bob.meetings, 2, "Bob: both ongoing meetings count");
+  eq(rep.n, 5, "five measured mentees (Finn has no 1-on-1, Gus is IMN)");
+  eq(rep.noMeetings, 1, "Finn counted as no 1-on-1 meetings");
+  eq(rep.rows[0].name, "Alice", "rows sorted by meetings desc");
+  eq(rep.rows[0].meetings, 4, "Alice: all four 1-on-1s count, no date window; group excluded");
+  eq(rep.rows[0].firstMeeting, "2026-01-15", "first meeting");
+  eq(rep.rows[0].lastMeeting, "2026-07-15", "last meeting");
+  eq(rep.byOutcome.graduated.n, 2, "two graduated (Alice, Bob)");
+  eq(rep.byOutcome.graduated.avg, 3, "graduated avg = (4+2)/2");
+  eq(rep.byOutcome.graduated.median, 3, "graduated median of [2,4]");
+  eq(rep.byOutcome.graduated.min, 2, "graduated min");
+  eq(rep.byOutcome.graduated.max, 4, "graduated max");
+  eq(rep.byOutcome.quit.n, 1, "fired counts as quit");
+  eq(rep.byOutcome.quit.avg, 1, "quit avg");
+  eq(rep.byOutcome.active.n, 1, "CA-guess active");
+  eq(rep.byOutcome.review.n, 1, "Eve needs a status");
+  eq(rep.byOutcome.review.avg, 2, "review avg");
+  const row = (id: string) => rep.rows.find((r) => r.id === id)!;
+  eq(row("a").confirmed, true, "hand status is confirmed");
+  eq(row("b").source, "notion", "Bob's status comes from Notion");
+  eq(row("b").confirmed, false, "Notion status is not confirmed");
+  eq(row("c").status, "fired", "exact status kept");
+  eq(row("c").outcome, "quit", "fired -> quit group");
+  eq(row("d").source, "ca", "Dan's status is CA's guess");
+  eq(row("e").source, "none", "Eve has no status");
+  eq(rep.unconfirmed, 3, "Bob, Dan, Eve unconfirmed");
+
+  // Setting a status by hand moves the mentee and confirms them.
+  const rep2 = applyFreedomStatus(rep, "e", "quit");
+  eq(rep2.byOutcome.quit.n, 2, "Eve moved to quit");
+  eq(rep2.byOutcome.review.n, 0, "nobody left needing a status");
+  eq(rep2.byOutcome.quit.avg, 1.5, "quit avg = (1+2)/2");
+  eq(rep2.unconfirmed, 2, "Eve now confirmed");
+  eq(rep.byOutcome.review.n, 1, "original report untouched");
+  const rep3 = applyFreedomStatus(rep2, "b", "graduated");
+  eq(rep3.byOutcome.graduated.n, 2, "confirming Bob keeps him graduated");
+  eq(rep3.unconfirmed, 1, "Bob confirmed");
+  eq(applyFreedomStatus(rep, "a", "imn").n, 4, "setting IMN takes the mentee off the card");
+
+  const dist = freedomDistribution(rep.rows);
+  eq(dist[0].label, "1–5", "first bucket");
+  eq(dist[0].graduated, 2, "both graduates in 1–5");
+  eq(dist[0].quit, 1, "Cara in 1–5");
   eq(
-    bob.windowStart,
-    "2026-03-01",
-    "Bob falls back to first ongoing-tier start (no JumpStart end)",
+    dist.reduce((s2, d) => s2 + d.graduated + d.quit + d.active + d.review, 0),
+    rep.n,
+    "every measured mentee lands in one bucket",
   );
-  eq(rep.total, 5, "total sessions across measurable mentees");
-  eq(rep.avg, 2.5, "avg meetings-to-freedom = 5/2");
-  eq(rep.median, 2.5, "median of [2,3] = 2.5");
-  eq(rep.min, 2, "min = 2");
-  eq(rep.max, 3, "max = 3");
+  eq(
+    freedomDistribution([{ ...rep.rows[0], meetings: 75 }])[7].graduated,
+    1,
+    "61+ bucket catches large counts",
+  );
 
   eq(computeMeetingsToFreedom([]).n, 0, "empty input -> n 0");
-  eq(computeMeetingsToFreedom([]).avg, null, "empty input -> avg null");
+  eq(computeMeetingsToFreedom([]).byOutcome.graduated.avg, null, "empty input -> avg null");
 }
 
 console.log("[15] JYF vs Active Mentoring cohort (open engagements by phase, distinct people)");
