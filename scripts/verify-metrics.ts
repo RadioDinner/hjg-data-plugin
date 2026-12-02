@@ -5057,6 +5057,11 @@ console.log("[30] Pay stubs by email — recipient rules, email content, PDF lay
   );
   assert(em.text.includes("mentor payment statement"), "mentor wording");
   assert(
+    em.text.endsWith("Derrick Wengerd - Admin & Finance\nHope Journey Guide") &&
+      em.html.includes("Derrick Wengerd - Admin &amp; Finance<br/>Hope Journey Guide"),
+    "signed by Admin & Finance",
+  );
+  assert(
     !/<style|var\(|display:\s*flex/i.test(em.html),
     "email HTML is client-safe (no <style>, var(), flex)",
   );

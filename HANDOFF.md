@@ -1,10 +1,25 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-10-28 (session 023 — **§005 cohort settings, v0.15.0, MERGED TO `main`**). Read **023**
-first; 022 (§005 export + drill-down) and 021b / 021 (pay stubs) follow below it.
+2026-12-02 (session 024 — **pay-stub email wording, v0.15.1, on the branch, NOT merged**). Read
+**024** first, then 023 (§005 cohort settings); 022 (§005 export + drill-down) and 021b / 021 (pay stubs) follow below it.
 
-## ▶ START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
+## ▶ START HERE (2026-12-02, session 024 — v0.15.1, on `claude/wizardly-cerf-pz0p00`, NOT merged)
+
+**What shipped:** the email that carries the pay-stub PDF has new wording
+(`lib/paystubEmail.ts`, `paystubEmailContent`): "Your pay stub for <month> is attached as a PDF.
+If you have any questions, please let me know. Thank you!" signed "Derrick Wengerd - Admin &
+Finance / Hope Journey Guide". Mentor emails share the template and got the same change. Subject
+line and the fine print inside the PDF stubs are unchanged.
+
+**Gates:** typecheck ✓ · verify ✓ · prettier ✓ (touched files). Lint, build, real send not run.
+
+**Next:** merge to `main` on the user's word (chip → `v0.15.1`). Open: reword the PDF fine print
+("Questions about any line? …") to match? Session 023's actions below still stand.
+
+Full detail: `Session log/024_2026-12-02/session_log.md`.
+
+## ▶ Previous START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it brother", `main` was fast-forwarded to the branch head (no
 merge commit). The chip must read `v0.15.0` once Vercel deploys `main`.
