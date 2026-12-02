@@ -31,7 +31,7 @@ typecheck ✓ · verify ✓ · prettier ✓ on the touched files. Lint, build an
 - Session 023's user action (apply `9960`) and 021b's (9961, 9962) still stand if not confirmed.
   Next migration number is still `9959`.
 
-## Follow-up: stub fine print (v0.16.2, on the branch, not merged)
+## Follow-up: stub fine print (v0.16.2, merged to `main`)
 - On "change the PDF fine print to match too", the closing line "Questions about any line? Reply to
   this statement and HJG will walk through it with you." became "If you have any questions, please
   let me know. Thank you! Derrick Wengerd - Admin & Finance, Hope Journey Guide".
@@ -40,4 +40,4 @@ typecheck ✓ · verify ✓ · prettier ✓ on the touched files. Lint, build an
 - The name is on the same line as the sentence (my choice): fine print has no signature block, and
   "let me know" needs a name on a PDF that may be read apart from the email.
 - typecheck ✓ · verify ✓ · build ✓. No PDF rendered and looked at.
-- Supersedes the "PDF fine print unchanged" notes above. Next: merge on the user's word.
+- Supersedes the "PDF fine print unchanged" notes above. Merged to `main` (fast-forward) on the user's "main"; chip should read `v0.16.2`.

@@ -1,11 +1,11 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-12-02 (session 024b — **pay-stub email wording, v0.16.1, MERGED TO `main`**). Read
+2026-12-02 (session 024b — **pay-stub email + stub fine-print wording, v0.16.2, MERGED TO `main`**). Read
 **024b** first, then 024 (§004 Meetings to Freedom rebuilt, same day); 023 (§005 cohort settings)
 follows below.
 
-## ▶ START HERE (2026-12-02, session 024b — v0.16.1, MERGED TO `main`)
+## ▶ START HERE (2026-12-02, session 024b — v0.16.2, MERGED TO `main`)
 
 **What shipped:** the email that carries the pay-stub PDF has new wording
 (`lib/paystubEmail.ts`, `paystubEmailContent`): "Your pay stub for <month> is attached as a PDF.
@@ -19,11 +19,11 @@ same day), so this was a real merge commit, not a fast-forward; the version beca
 
 **Gates (on the merged tree):** typecheck ✓ · verify ✓ · prettier ✓ · build ✓. No real send.
 
-**On the branch, NOT merged (v0.16.2):** the closing fine print on the stubs now matches the
+**Also merged (v0.16.2, fast-forward, on the user's "main"):** the closing fine print on the stubs now matches the
 email — "If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin &
 Finance, Hope Journey Guide" — in both PDFs (`lib/payStubPdf.ts`) and both printed stubs
 (`lib/payStub.ts`, `lib/hourlyPay.ts`). typecheck ✓ · verify ✓ · build ✓; no PDF was opened to
-eyeball it. **Next:** merge `claude/wizardly-cerf-pz0p00` to `main` on the user's word. Session 024's
+eyeball it. The chip must read `v0.16.2` once Vercel deploys. **Next:** nothing owed from this session. Session 024's
 and 023's notes below still stand.
 
 Full detail: `Session log/024_2026-12-02b/session_log.md`.
