@@ -5,9 +5,12 @@ Working notes for resuming this project in a future session. Last updated
 **024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
 same day; 023 (§005 cohort settings) follows below.
 
-## ▶ START HERE (2026-12-02, session 027 — v0.18.0, ON BRANCH `claude/vibrant-brahmagupta-1buory`, NOT merged)
+## ▶ START HERE (2026-12-02, session 027 — v0.18.0, MERGED TO `main`)
 
-**What shipped (branch only):** §004 "Meetings to Freedom!" per-mentee table now sits under its
+**Merged:** on the user's "merge it to main", `main` was fast-forwarded to the branch head (no
+merge commit). The chip must read `v0.18.0` once Vercel deploys `main`.
+
+**What shipped:** §004 "Meetings to Freedom!" per-mentee table now sits under its
 own **▸ Mentees (N)** toggle (remembered in `localStorage["hjg.chartcard.tableFold:<title>"]`,
 default open) and, when open, in a box about 340 px tall (`min(340px, 50vh)`) that scrolls on its
 own with the header row pinned. Done as a new optional `ChartCard` prop `tableFold={{ label }}`
@@ -19,7 +22,7 @@ The scroll box and pinned header were render-checked with the real stylesheet on
 (1200 px and 390 px); the toggle itself was not clicked in a running app, and nothing was checked
 against live data.
 
-**Next:** user says whether to merge to `main` (chip would read `v0.18.0`). Open: whether the
+**Next:** user looks at the card on the live app. Open: whether the
 box height suits them, and whether other long tables should get the same treatment.
 Detail: `Session log/027_2026-12-02/session_log.md`. The session 024c notes below still stand.
 

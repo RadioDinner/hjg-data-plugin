@@ -1,2 +1,5 @@
 --- 2026-12-02 ---
 for feature 004, I want the grid to collapsable, as well as when it is expanded, take less room on the screen and make so it scrolls through results, rather than needing to go down the whole page for the rest of the cards
+
+--- 2026-12-02 ---
+merge it to main

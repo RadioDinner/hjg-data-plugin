@@ -4,7 +4,8 @@
 - §004 "Meetings to Freedom!": the per-mentee table is collapsible (▸ Mentees (N), remembered
   per browser, default open) and scrolls inside a box about 340 px tall with a pinned header
   row, so the cards below stay in reach. v0.18.0, on branch
-  `claude/vibrant-brahmagupta-1buory`. Not merged to `main`.
+  `claude/vibrant-brahmagupta-1buory`, then **merged to `main`** (fast-forward) on the user's
+  "merge it to main". Commit `a30ceb2` plus this wrap commit.
 - Files: `src/views/MetricsView.tsx` (`ChartCard` prop `tableFold`), `src/styles.css`
   (`.table-fold*`), `src/help/articles.ts`, `package.json` / lockfile.
 
@@ -18,5 +19,5 @@ Scroll box + pinned header render-checked on static markup with the real stylesh
 390 px). The toggle was not exercised in a running app; no live data.
 
 ## Open / next
-- User: merge to `main`? Is the box height right? Apply the same to other long tables?
+- User checks the card on the live app (chip `v0.18.0`). Is the box height right? Apply the same to other long tables?
 - No migration. Next migration number is still `9958`.
