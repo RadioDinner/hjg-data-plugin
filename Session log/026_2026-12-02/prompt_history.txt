@@ -1,2 +1,4 @@
 --- 2026-12-02 14:39 ---
 I want to do a "branch" cleanup session. Review open branches on github and tell me what is safe to delete
+--- 2026-12-02 14:41 ---
+merge it to main, then I'll delete all of them

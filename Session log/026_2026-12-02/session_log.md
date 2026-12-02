@@ -2,8 +2,8 @@
 
 ## What shipped
 Nothing in the app. No code change, no migration, no version bump (`main` stays `v0.17.0`).
-One commit on `claude/brave-ptolemy-vt31wd`: session-log files that only existed on unmerged
-branches were copied here so those branches hold nothing unique.
+Session-log files that only existed on unmerged
+branches were copied onto `claude/brave-ptolemy-vt31wd` and merged to `main`.
 
 ## What was asked
 Review the open branches on GitHub and say what is safe to delete. No branch was deleted.
@@ -29,8 +29,13 @@ Log-only commits never merged (content copied onto this session's branch):
 Not copied: the `HANDOFF.md` edits on those branches (stale against today's handoff; the session
 logs carry the same notes).
 
+## Directional decisions
+- User: "merge it to main, then I'll delete all of them". This branch was fast-forwarded onto
+  `main` (log files and handoff note only; no version bump). The user deletes the branches
+  themselves: all ten reviewed plus `claude/brave-ptolemy-vt31wd`.
+
 ## Open questions / next step
-- User to say which branches to delete, and whether to merge this branch to `main` first so the
-  rescued logs are on `main`.
+- None from this session. `funny-volta-b376ti` had commits the same day; if that session is still
+  open it will push its branch again.
 - Session folder numbering is uneven (two `022_*`, several `024_*`); this session took `026`
-  because `025_2026-12-02b` exists on `funny-volta`.
+  because `025_2026-12-02b` already existed.
