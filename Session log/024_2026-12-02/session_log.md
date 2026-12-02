@@ -1,8 +1,12 @@
 # Session 024 — 2026-12-02
 
 ## What shipped
-One commit on `claude/busy-faraday-6u7s1g` (see `git log`): **§004 "Meetings to Freedom!"
-rebuilt, v0.16.0.** Then, on the user's "merge it to main so I can test it", `main` was fast-forwarded to the
+Commits on `claude/busy-faraday-6u7s1g`, all on `main` too:
+- `aa01572` Rebuild §004 Meetings to Freedom: all 1-on-1 meetings by outcome, review dialog (v0.16.0)
+- `e0482d9` Session 024: log merge to main
+- the wrap commit (this log + prompt history)
+
+**§004 "Meetings to Freedom!" rebuilt, v0.16.0.** Then, on the user's "merge it to main so I can test it", `main` was fast-forwarded to the
 branch head (no merge commit).
 
 - The card now counts every 1-on-1 mentoring meeting per mentee, all-time, with no date
@@ -43,3 +47,8 @@ made-up people. Not checked against live data.
 4. Should mentees with no 1-on-1 meeting be listed somewhere?
 5. Setting a status here changes the funnel and pipeline cards too (same field). They pick
    it up on reload.
+
+## Wrap (user: "wrap this session")
+State at wrap: `main` = branch head, v0.16.0, deploying on Vercel. No migration added; next
+migration number is still `9959`. The user is testing card 004 on the live app next. Nothing
+else is in progress.
