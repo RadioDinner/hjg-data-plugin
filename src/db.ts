@@ -353,9 +353,21 @@ export type {
   MentorPayCostReport,
 } from "../lib/margins";
 
-// Pure "Meetings to Freedom!" metric (1-on-1 sessions JumpStart-end → graduation).
-export { computeMeetingsToFreedom } from "../lib/freedom";
-export type { FreedomMenteeInput, FreedomRow, FreedomReport } from "../lib/freedom";
+// Pure "Meetings to Freedom!" metric (all 1-on-1 meetings per mentee, by outcome).
+export {
+  computeMeetingsToFreedom,
+  applyFreedomStatus,
+  freedomDistribution,
+  FREEDOM_OUTCOMES,
+  FREEDOM_OUTCOME_LABELS,
+} from "../lib/freedom";
+export type {
+  FreedomMenteeInput,
+  FreedomRow,
+  FreedomReport,
+  FreedomOutcome,
+  FreedomStats,
+} from "../lib/freedom";
 
 // Pure "JYF vs Active Mentoring" cohort snapshot (open engagements by phase).
 // computeJyfVsMentoring / the input + result types are imported at the top (used
@@ -1716,9 +1728,9 @@ export async function fetchMenteeEngagements(clientId: number): Promise<MenteeEn
   }));
 }
 
-// "Meetings to Freedom!" report (Metrics card), rebuilt off the new mentees table:
-// graduated mentees (effective status), their effective grad date + JumpStart-end +
-// first ongoing tier, and their 1-on-1 meetings. Test mentees are dropped.
+// "Meetings to Freedom!" report (Metrics card §004): every non-test mentee with
+// their status (hand / Notion / CA guess) and ALL their 1-on-1 mentoring meetings.
+// No date window. lib/freedom.ts groups them by outcome.
 export async function fetchFreedomReport() {
   // Fail-open before migration 9975: an empty report instead of erroring the Metrics tab.
   let mentees: MenteeRow[];
@@ -1728,31 +1740,33 @@ export async function fetchFreedomReport() {
     return computeMeetingsToFreedom([]);
   }
   const today = todayYmd();
-  const grads = mentees
+  const live = mentees
     .map((m) => toEffectiveMentee(m, today))
-    .filter((m) => !m.isTest && m.clientId != null && m.resolvedStatus === "graduated");
-  const gradIds = new Set(grads.map((m) => m.clientId as number));
+    .filter((m) => !m.isTest && m.clientId != null);
+  const ids = new Set(live.map((m) => m.clientId as number));
   const meetingsByClient = new Map<number, { date: string; isGroup: boolean }[]>();
-  if (gradIds.size) {
+  if (ids.size) {
     const all = await fetchAllMentoring();
     for (const a of all) {
-      if (a.client_id == null || !gradIds.has(a.client_id) || !a.start_date) continue;
+      if (a.client_id == null || !ids.has(a.client_id) || !a.start_date) continue;
+      if (a.start_date > today) continue; // booked but not held yet
       const arr = meetingsByClient.get(a.client_id) ?? [];
       arr.push({ date: a.start_date, isGroup: a.category === "group" });
       meetingsByClient.set(a.client_id, arr);
     }
   }
-  const inputs = grads.map((m) => ({
-    clientId: m.clientId as number,
-    name: m.name,
-    graduated: true,
-    graduationDate: m.graduationDate,
-    jumpstartEnd: m.jumpstartEnd,
-    firstOngoingStart:
-      [m.tier4xDate, m.tier2xDate, m.tier1xDate].filter((d): d is string => !!d).sort()[0] ?? null,
-    meetings: meetingsByClient.get(m.clientId as number) ?? [],
-  }));
-  return computeMeetingsToFreedom(inputs);
+  return computeMeetingsToFreedom(
+    live.map((m) => ({
+      id: m.id,
+      clientId: m.clientId,
+      name: m.name,
+      mentor: m.ownerCoachName,
+      handStatus: m.status,
+      effectiveStatus: m.effectiveStatus,
+      caStatus: m.caStatus,
+      meetings: meetingsByClient.get(m.clientId as number) ?? [],
+    })),
+  );
 }
 
 // --- Staff payment (Pay staff tab) ---

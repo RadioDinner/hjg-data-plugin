@@ -1,0 +1,11 @@
+--- 2026-12-02 ---
+I am looking at feature 004 and would like to make some changes. It says there are 442 graduated mentees omitted who are missing a jumpstart completion or a graduation date. I want this tool to only measure how many meetings they've had in a 1 on 1 with a mentor. So jumpstart your freedom date start doesn't matter. The more important thing to figure out is whether they got freedom or whether they quit. I want a way to see the mentees that are measured as well as confirm or set a quit or graduated status
+
+--- 2026-12-02 (AskUserQuestion answers) ---
+Q: For card 004 (Meetings to Freedom), which 1-on-1 mentor meetings should count for each mentee?
+A: All of them (Recommended)
+Q: Card 004 will split mentees by outcome. The app also has Fired, No mentoring and Declined statuses. How should those be treated on this card?
+A: Count them as Quit (Recommended)
+
+--- 2026-12-02 ---
+merge it to main so I can test it

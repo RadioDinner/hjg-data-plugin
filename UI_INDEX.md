@@ -82,3 +82,5 @@ Ranges are mnemonic: `0xx` Metrics · `1xx` Journeys · `2xx` Pay/Build · `3xx`
 | 907 | `drawer.notifications` | Notifications bell + feed (topbar) | `NotificationsBell` |
 | 908 | `modal.emailStub` | Email pay stub — confirm + send (PDF) | `EmailStubModal` (Build payout, Hourly staff, History) |
 | 909 | `modal.hourlyPaymentSent` | Payment sent — Melio reference dialog (§206) | `HourlyPayView` modal |
+| 910 | `metrics.jyfCohortSettings` | §005 cohort settings — which engagement names count | `JyfCohortSettingsModal` |
+| 911 | `metrics.freedomReview` | §004 review mentees — measured mentees + confirm / set Graduated / Quit / Active | `FreedomReviewModal` |
