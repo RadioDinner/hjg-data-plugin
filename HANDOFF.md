@@ -20,7 +20,7 @@ chip must read `v0.15.1` once Vercel deploys `main`.
 **Next:** open: reword the PDF fine print
 ("Questions about any line? …") to match? Session 023's actions below still stand.
 
-Full detail: `Session log/024_2026-12-02/session_log.md`.
+Full detail: `Session log/024_2026-12-02b/session_log.md`.
 
 ## ▶ Previous START HERE (2026-10-28, session 023 — v0.15.0, MERGED TO `main`)
 
