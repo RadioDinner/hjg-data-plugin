@@ -38,6 +38,10 @@ import {
   fetchPrimaryCoachByClient,
   fetchLastSyncedAt,
   fetchFreedomReport,
+  saveMenteeHand,
+  applyFreedomStatus,
+  freedomDistribution,
+  FREEDOM_OUTCOME_LABELS,
   fetchJyfCohortInputs,
   fetchJyfCohortOverrides,
   countJyfOverrides,
@@ -59,6 +63,7 @@ import {
   type CoachWithSettings,
   type DiscoveryOutcomeValue,
   type FreedomReport,
+  type MenteeMgmtStatus,
   type JyfVsMentoring,
   type ManualMetricRow,
   type RangeAppt,
@@ -70,6 +75,7 @@ import {
 } from "../db";
 import { ExploreModal } from "../components/ExploreModal";
 import { JyfCohortSettingsModal } from "../components/JyfCohortSettingsModal";
+import { FreedomReviewModal } from "../components/FreedomReviewModal";
 import { HelpButton } from "../components/HelpDrawer";
 import { CollapsibleCard } from "../components/Collapsible";
 import { PipelineTimingCard } from "../components/PipelineTimingCard";
@@ -614,6 +620,20 @@ export function MetricsView() {
   // "Meetings to Freedom!" report, loaded once (all-history, computed in db.ts off
   // the new mentees table — not scoped to the date range).
   const [freedomReport, setFreedomReport] = useState<FreedomReport | null>(null);
+  const [freedomReviewOpen, setFreedomReviewOpen] = useState(false);
+  // Set one mentee's status from the review dialog (§911): the card updates at
+  // once, then the hand-set status is saved. A failed save reloads the truth.
+  const setFreedomStatus = useCallback(async (id: string, status: MenteeMgmtStatus) => {
+    setFreedomReport((prev) => (prev ? applyFreedomStatus(prev, id, status) : prev));
+    try {
+      await saveMenteeHand(id, { status });
+    } catch (e) {
+      fetchFreedomReport()
+        .then(setFreedomReport)
+        .catch(() => {});
+      throw e;
+    }
+  }, []);
   // "JYF vs Active Mentoring" (§005): the engagement rows behind the card, fetched
   // once. Today's snapshot and the compare tool's as-of snapshot are both pure
   // functions of these rows, so switching the compare option never refetches.
@@ -1238,23 +1258,25 @@ export function MetricsView() {
     [bConvCalls, bBuckets, trendWindow],
   );
 
-  // "Meetings to Freedom!" — 1-on-1 mentoring sessions from JumpStart completion to
-  // graduation, per graduated mentee. Computed in db.ts off the new mentees table
-  // (all-history; test mentees dropped); loaded once into `freedomReport`.
+  // "Meetings to Freedom!" — every 1-on-1 mentoring meeting per mentee, grouped
+  // by outcome (graduated / quit / still active / needs a status). Computed in
+  // db.ts off the mentees table (all-history; test mentees dropped).
   const freedomBars = useMemo(
-    () =>
-      freedomReport ? freedomReport.rows.map((r) => ({ name: r.name, meetings: r.meetings })) : [],
+    () => (freedomReport ? freedomDistribution(freedomReport.rows) : []),
     [freedomReport],
   );
   const freedomTable = useMemo<ChartCardTable>(
     () => ({
-      columns: ["Mentee", "JumpStart completed", "Graduated", "1-on-1 sessions"],
+      columns: ["Mentee", "Mentor", "Outcome", "Confirmed", "1-on-1 meetings", "First", "Last"],
       rows: freedomReport
         ? freedomReport.rows.map((r) => [
             r.name,
-            fmtDate(r.windowStart),
-            fmtDate(r.graduationDate),
+            r.mentor ?? "—",
+            FREEDOM_OUTCOME_LABELS[r.outcome],
+            r.confirmed ? "Yes" : "No",
             r.meetings,
+            fmtDate(r.firstMeeting),
+            fmtDate(r.lastMeeting),
           ])
         : [],
     }),
@@ -2207,59 +2229,104 @@ export function MetricsView() {
               extra={
                 <>
                   <p className="view__hint">
-                    1-on-1 mentoring sessions (4x / 2x / 1x) from the completion of{" "}
-                    <strong>JumpStart Your Freedom</strong> to <strong>graduation</strong>, per
-                    graduated mentee. Group sessions don't count.{" "}
-                    <em>All-time — not affected by the date range above.</em>
+                    Every <strong>1-on-1 meeting with a mentor</strong>, per mentee, split by how it
+                    ended: <strong>graduated</strong> (got freedom) or <strong>quit</strong>. Group
+                    sessions don't count. <em>All-time — not affected by the date range above.</em>
                   </p>
                   <div className="stat-row">
                     <div className="stat">
-                      <span className="stat__value">{freedomReport?.avg ?? "—"}</span>
-                      <span className="stat__label">Avg to freedom</span>
-                    </div>
-                    <div className="stat">
-                      <span className="stat__value">{freedomReport?.median ?? "—"}</span>
-                      <span className="stat__label">Median</span>
-                    </div>
-                    <div className="stat">
-                      <span className="stat__value">{num(freedomReport?.n ?? 0)}</span>
-                      <span className="stat__label">Graduates measured</span>
+                      <span className="stat__value">
+                        {freedomReport?.byOutcome.graduated.avg ?? "—"}
+                      </span>
+                      <span className="stat__label">Avg meetings to freedom</span>
+                      <span className="stat__delta">
+                        {num(freedomReport?.byOutcome.graduated.n ?? 0)} graduated · median{" "}
+                        {freedomReport?.byOutcome.graduated.median ?? "—"}
+                      </span>
                     </div>
                     <div className="stat">
                       <span className="stat__value">
-                        {freedomReport?.min ?? "—"}–{freedomReport?.max ?? "—"}
+                        {freedomReport?.byOutcome.quit.avg ?? "—"}
                       </span>
-                      <span className="stat__label">Range</span>
+                      <span className="stat__label">Avg meetings before quitting</span>
+                      <span className="stat__delta">
+                        {num(freedomReport?.byOutcome.quit.n ?? 0)} quit · median{" "}
+                        {freedomReport?.byOutcome.quit.median ?? "—"}
+                      </span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat__value">
+                        {freedomReport?.byOutcome.active.avg ?? "—"}
+                      </span>
+                      <span className="stat__label">Avg so far, still active</span>
+                      <span className="stat__delta">
+                        {num(freedomReport?.byOutcome.active.n ?? 0)} active · median{" "}
+                        {freedomReport?.byOutcome.active.median ?? "—"}
+                      </span>
+                    </div>
+                    <div className="stat">
+                      <span className="stat__value">{num(freedomReport?.n ?? 0)}</span>
+                      <span className="stat__label">Mentees measured</span>
+                      <span className="stat__delta">
+                        {num(freedomReport?.byOutcome.review.n ?? 0)} with no status
+                      </span>
                     </div>
                   </div>
-                  {(freedomReport?.unmeasured ?? 0) > 0 && (
-                    <p className="view__hint" style={{ marginTop: 4 }}>
-                      {num(freedomReport?.unmeasured ?? 0)} graduated mentee
-                      {freedomReport?.unmeasured === 1 ? "" : "s"} omitted (missing a
-                      JumpStart-completion or graduation date).
-                    </p>
-                  )}
+                  <div className="freedom-card__review">
+                    <button
+                      className="btn btn--sm"
+                      onClick={() => setFreedomReviewOpen(true)}
+                      disabled={!freedomReport || freedomReport.n === 0}
+                    >
+                      Review mentees
+                      {freedomReport && freedomReport.unconfirmed > 0 ? (
+                        <span className="btn__badge">{num(freedomReport.unconfirmed)}</span>
+                      ) : null}
+                    </button>
+                    <span className="view__hint" style={{ margin: 0 }}>
+                      {freedomReport && freedomReport.unconfirmed > 0
+                        ? `${num(freedomReport.unconfirmed)} of ${num(freedomReport.n)} statuses are a guess from Notion or CoachAccountable. Confirm or set them there.`
+                        : "See the mentees measured and set who graduated or quit."}
+                      {freedomReport && freedomReport.noMeetings > 0
+                        ? ` ${num(freedomReport.noMeetings)} mentees with no 1-on-1 meeting are not measured.`
+                        : ""}
+                    </span>
+                  </div>
                 </>
               }
             >
               <BarChart data={freedomBars} margin={{ top: 8, right: 12, bottom: 8, left: 8 }}>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis
-                  dataKey="name"
+                  dataKey="label"
                   {...axisProps}
-                  interval={0}
-                  angle={-25}
-                  textAnchor="end"
-                  height={72}
+                  label={{
+                    value: "1-on-1 meetings",
+                    position: "insideBottom",
+                    offset: -4,
+                    fontSize: 11,
+                    fill: axisProps.tick.fill,
+                  }}
+                  height={44}
                 />
-                <YAxis allowDecimals={false} width={28} {...axisProps} />
+                <YAxis allowDecimals={false} width={32} {...axisProps} />
                 <Tooltip contentStyle={TOOLTIP} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
-                <Bar
-                  dataKey="meetings"
-                  name="1-on-1 sessions"
-                  fill={C.mentees}
-                  radius={[4, 4, 0, 0]}
+                <Legend
+                  verticalAlign="top"
+                  height={28}
+                  iconType="square"
+                  itemSorter={null}
+                  wrapperStyle={{ fontSize: 12 }}
                 />
+                <Bar
+                  dataKey="graduated"
+                  name="Graduated"
+                  fill={C.converted}
+                  radius={[3, 3, 0, 0]}
+                />
+                <Bar dataKey="quit" name="Quit" fill="#fb7185" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="active" name="Still active" fill={C.mentees} radius={[3, 3, 0, 0]} />
+                <Bar dataKey="review" name="No status" fill="#94a3b8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ChartCard>
           </div>
@@ -2715,6 +2782,13 @@ export function MetricsView() {
       )}
 
       {explore && <ExploreModal {...explore} onClose={() => setExplore(null)} />}
+      {freedomReviewOpen && freedomReport && (
+        <FreedomReviewModal
+          report={freedomReport}
+          onSetStatus={setFreedomStatus}
+          onClose={() => setFreedomReviewOpen(false)}
+        />
+      )}
       {jyfSettingsOpen && jyfInputs && (
         <JyfCohortSettingsModal
           engagements={jyfInputs}

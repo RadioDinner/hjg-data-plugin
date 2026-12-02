@@ -2284,3 +2284,81 @@ button.version-chip {
 .stub-actions > .btn {
   white-space: nowrap;
 }
+
+/* --- §004 Meetings to Freedom: review row on the card + review dialog (§911) --- */
+.freedom-card__review {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 6px 0 10px;
+}
+.freedom-review__bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.freedom-review__bar .seg {
+  flex-wrap: wrap;
+}
+.freedom-review__search {
+  flex: 1 1 180px;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+}
+.freedom-review__table td,
+.freedom-review__table th {
+  vertical-align: middle;
+}
+.freedom-review__source {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.freedom-review__choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.freedom-review__choices .btn {
+  white-space: nowrap;
+}
+.freedom-review__table td:nth-child(4),
+.freedom-review__table td:nth-child(5) {
+  white-space: nowrap;
+}
+.freedom-review__choice--on,
+.freedom-review__choice--on:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.freedom-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.freedom-pill--graduated {
+  border-color: #34d399;
+}
+.freedom-pill--quit {
+  border-color: #fb7185;
+}
+.freedom-pill--active {
+  border-color: #38bdf8;
+}
+.freedom-pill--review {
+  border-style: dashed;
+}

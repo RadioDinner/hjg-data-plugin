@@ -213,7 +213,7 @@ export function hourlyStubHtml(m: HourlyStubModel): string {
 
   <div class="fine">
     Hours are taken from the time sheet you submitted for ${esc(m.monthLabel)}; the total is each line's hours × its rate${m.mixedRates ? " (some work is paid at a different rate — the Rate column shows which)" : ""}${m.pieces.length ? ", plus the piece-work items listed" : ""}${Math.abs(m.adjustment) >= 0.005 ? ", plus the adjustment shown" : ""}.
-    Questions about any line? Reply to this statement and HJG will walk through it with you.
+    If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin &amp; Finance, Hope Journey Guide
   </div>
 </div></body></html>`;
 }

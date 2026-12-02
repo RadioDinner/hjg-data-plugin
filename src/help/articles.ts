@@ -468,19 +468,31 @@ Pure logic in \`lib/journey.ts\` (stage dates) and \`lib/cohortCompare.ts\` (coh
 
   "metrics.freedom": {
     title: "Meetings to Freedom!",
-    body: `For each **graduated** mentee, how many **1-on-1 mentoring sessions** (4x / 2x / 1x) it took to walk them from finishing JumpStart to graduation ("Freedom").
-
-### The window
-- **Starts** when **JumpStart Your Freedom** completed — the mentee's JumpStart engagement **end date** (falls back to when they entered their first ongoing tier if no end date was recorded).
-- **Ends** at the **graduation** date (an "After Graduation Care" engagement, or a manual "graduated" override).
+    body: `How many **1-on-1 meetings with a mentor** each mentee has had, split by how it ended: **graduated** (got freedom) or **quit**.
 
 ### Counting
-- Only **1-on-1** mentoring meetings inside that window count — **group** sessions (In Depth / Tracking Together) are excluded.
-- Only **graduated** mentees are measured (you need both endpoints). A graduate missing a JumpStart-completion or graduation date is shown as "omitted", not counted. Test/placeholder mentees you've excluded are left out.
+- Every **1-on-1** mentoring meeting the mentee has had counts. There is no date window: JumpStart dates and graduation dates play no part, so nobody is left out for a missing date.
+- **Group** sessions (In Depth / Tracking Together) don't count. Meetings booked for a future day don't count until they happen.
+- A mentee with no 1-on-1 meeting is not measured (the card says how many). Test mentees and IMN mentees are left out.
 - **All-time** — this card is *not* affected by the date range at the top of the page.
 
+### Outcomes
+- **Graduated** — got freedom.
+- **Quit** — quit, fired, no mentoring or declined.
+- **Still active** — still being mentored; the count is "so far".
+- **No status** — nobody has said how it ended and CoachAccountable shows them as no longer active.
+
+The status comes from the Mentees tab: the hand-set status wins, else the Notion import, else CoachAccountable's guess. Only a hand-set status is **confirmed**.
+
+### Review mentees
+**Review mentees** lists everyone measured with their meeting count and status. Click **Graduated**, **Quit** or **Active** to confirm the status shown or change it. It saves at once for everyone, as the mentee's status on the Mentees tab, so the funnel and pipeline cards follow it after a reload. To record fired / no mentoring / declined exactly, use the Mentees tab.
+
+### Graph and table
+- The graph shows how many mentees fall in each meeting-count range, per outcome.
+- The table lists every measured mentee; Export CSV downloads it.
+
 ### Source
-- Per-mentee journeys (\`fetchMenteeJourneys\`): \`ca_appointments\` (1-on-1 mentoring) + \`ca_engagements\` (JumpStart end + graduation). Pure math in \`lib/freedom.ts\`.`,
+- \`mentees\` (status) + \`ca_appointments\` (1-on-1 mentoring). Pure math in \`lib/freedom.ts\`.`,
   },
   "metrics.jyfVsMentoring": {
     title: "JYF vs Active Mentoring",

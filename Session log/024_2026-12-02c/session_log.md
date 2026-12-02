@@ -1,6 +1,10 @@
-# Session 024 — 2026-12-02
+# Session 024c — 2026-12-02
 
-Branch `claude/gallant-ptolemy-6rybps`. Version **0.16.0**. Not merged to `main`.
+Branch `claude/gallant-ptolemy-6rybps`. Version **0.17.0**. **Merged to `main`** on the user's
+"merge it to main". `main` had moved to v0.16.2 (sessions 024 and 024b, same day), so `main` was
+merged into the branch first (conflicts in `HANDOFF.md` and `package.json` only), the version
+was raised from 0.16.0 to 0.17.0, the gates were re-run on the merged tree, and `main` was
+fast-forwarded. The session folder was renamed from `024_2026-12-02` to `024_2026-12-02c`.
 
 ## What shipped
 
