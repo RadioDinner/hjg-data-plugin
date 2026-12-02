@@ -2,7 +2,8 @@
 
 ## What shipped
 One commit on `claude/busy-faraday-6u7s1g` (see `git log`): **§004 "Meetings to Freedom!"
-rebuilt, v0.16.0.** Pushed to the branch. Not merged to `main`.
+rebuilt, v0.16.0.** Then, on the user's "merge it to main so I can test it", `main` was fast-forwarded to the
+branch head (no merge commit).
 
 - The card now counts every 1-on-1 mentoring meeting per mentee, all-time, with no date
   window. JumpStart and graduation dates are not used. The old "442 graduated mentees omitted"
@@ -37,7 +38,7 @@ made-up people. Not checked against live data.
 
 ## Open questions / next step
 1. User checks the card on real data and works through the To confirm list.
-2. User says whether to merge to `main`.
+2. ~~Merge to `main`~~ done.
 3. Should setting a status here also record the date it happened?
 4. Should mentees with no 1-on-1 meeting be listed somewhere?
 5. Setting a status here changes the funnel and pipeline cards too (same field). They pick

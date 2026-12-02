@@ -1,13 +1,13 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-12-02 (session 024 — **§004 Meetings to Freedom rebuilt, v0.16.0, ON BRANCH, not merged**).
+2026-12-02 (session 024 — **§004 Meetings to Freedom rebuilt, v0.16.0, MERGED TO `main`**).
 Read **024** first; 023 (§005 cohort settings) follows below it.
 
-## ▶ START HERE (2026-12-02, session 024 — v0.16.0, BRANCH `claude/busy-faraday-6u7s1g`, NOT MERGED)
+## ▶ START HERE (2026-12-02, session 024 — v0.16.0, MERGED TO `main`)
 
-**Not merged:** the work is pushed to the branch only. The user has not said to merge. `main`
-is still v0.15.0.
+**Merged:** on the user's "merge it to main so I can test it", `main` was fast-forwarded to
+the branch head (no merge commit). The chip must read `v0.16.0` once Vercel deploys `main`.
 
 **What shipped:** §004 "Meetings to Freedom!" was rebuilt on the user's ask (the old card
 omitted 442 graduates for a missing JumpStart-completion or graduation date).
@@ -36,8 +36,7 @@ help article `metrics.freedom`. **No migration.**
 Render-checked in headless Chromium against a network-stubbed Supabase (light, dark, 390 px);
 confirm and set each sent the expected `PATCH mentees`. Not checked against live data.
 
-**Next:** user looks at the card on real data, works through the To confirm list, and says
-whether to merge. Open questions: (1) whether an outcome date should be recorded when a status
+**Next:** user looks at the card on real data, and works through the To confirm list. Open questions: (1) whether an outcome date should be recorded when a status
 is set here; (2) whether mentees with no 1-on-1 meeting should be listed somewhere.
 **Next migration number is still `9959`.** Session 023's user action (apply 9960) and 021b's
 (9961, 9962) still stand if not yet confirmed.

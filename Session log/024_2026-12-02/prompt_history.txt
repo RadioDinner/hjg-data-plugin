@@ -6,3 +6,6 @@ Q: For card 004 (Meetings to Freedom), which 1-on-1 mentor meetings should count
 A: All of them (Recommended)
 Q: Card 004 will split mentees by outcome. The app also has Fired, No mentoring and Declined statuses. How should those be treated on this card?
 A: Count them as Quit (Recommended)
+
+--- 2026-12-02 ---
+merge it to main so I can test it
