@@ -2,7 +2,7 @@
 
 ## What shipped
 - Pay-stub email wording changed (v0.15.1), commit on `claude/wizardly-cerf-pz0p00`
-  (see `git log` for the hash). **Not merged to `main`.**
+  (see `git log` for the hash). **Merged to `main`** (fast-forward) on the user's "merge it brother".
   - `lib/paystubEmail.ts` (`paystubEmailContent`): body is now "Your pay stub for <month> is
     attached as a PDF. If you have any questions, please let me know. Thank you!" followed by the
     signature "Derrick Wengerd - Admin & Finance / Hope Journey Guide". The "line by line" sentence,
@@ -23,7 +23,7 @@
 typecheck ✓ · verify ✓ · prettier ✓ on the touched files. Lint, build and a real send were not run.
 
 ## Open questions / next step
-- Merge to `main` when the user says so; the chip should then read `v0.15.1`.
+- Confirm the chip reads `v0.15.1` once Vercel deploys `main`.
 - Does the user want the PDF fine print reworded to match?
 - `package-lock.json` still says version 0.11.0 (stale before this session; left alone).
 - Session 023's user action (apply `9960`) and 021b's (9961, 9962) still stand if not confirmed.
