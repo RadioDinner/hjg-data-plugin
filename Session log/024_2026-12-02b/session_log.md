@@ -30,3 +30,14 @@ typecheck ✓ · verify ✓ · prettier ✓ on the touched files. Lint, build an
 - `package-lock.json` still says version 0.11.0 (stale before this session; left alone).
 - Session 023's user action (apply `9960`) and 021b's (9961, 9962) still stand if not confirmed.
   Next migration number is still `9959`.
+
+## Follow-up: stub fine print (v0.16.2, on the branch, not merged)
+- On "change the PDF fine print to match too", the closing line "Questions about any line? Reply to
+  this statement and HJG will walk through it with you." became "If you have any questions, please
+  let me know. Thank you! Derrick Wengerd - Admin & Finance, Hope Journey Guide".
+- Changed in the mentor and hourly PDFs (`lib/payStubPdf.ts`) and, my choice, their printed HTML
+  twins (`lib/payStub.ts`, `lib/hourlyPay.ts`) so the two forms of a stub don't disagree.
+- The name is on the same line as the sentence (my choice): fine print has no signature block, and
+  "let me know" needs a name on a PDF that may be read apart from the email.
+- typecheck ✓ · verify ✓ · build ✓. No PDF rendered and looked at.
+- Supersedes the "PDF fine print unchanged" notes above. Next: merge on the user's word.

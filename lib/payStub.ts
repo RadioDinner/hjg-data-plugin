@@ -553,6 +553,6 @@ export function payStubHtml(m: PayStubModel): string {
   <div class="break"></div>
   <h2>Breakdown — the invoices behind each number</h2>
   ${breakdown}
-  <div class="fine">Questions about any line? Reply to this statement and HJG will walk through it with you.</div>
+  <div class="fine">If you have any questions, please let me know. Thank you! Derrick Wengerd - Admin &amp; Finance, Hope Journey Guide</div>
 </div></body></html>`;
 }
