@@ -5973,6 +5973,208 @@ console.log("[34] Pipeline timing legs with members (computePipelineLegs, Metric
   eq(isJyfCourseName("Mentor Training"), false, "other courses ignored");
 }
 
+// ============================================================================
+// §35 Emailed discovery report (lib/discoveryReport.ts)
+// ============================================================================
+{
+  console.log("\n§35 Emailed discovery report");
+  const {
+    buildDiscoveryReport,
+    decideInbound,
+    discoveryReportEmail,
+    isDiscoveryReportRequest,
+    isValidReportRange,
+    monthBuckets,
+    parseFromAddress,
+    parseReportRange,
+    parseReportRecipients,
+    segmentHeights,
+    serializeReportRecipients,
+    todayInZone,
+  } = await import("../lib/discoveryReport");
+
+  eq(
+    monthBuckets("2026-01-15", "2026-03-02")
+      .map((b) => b.key)
+      .join(","),
+    "2026-01,2026-02,2026-03",
+    "month buckets span the range",
+  );
+  eq(
+    monthBuckets("2025-12-01", "2026-01-31")[0].label,
+    "Dec ’25",
+    "multi-year labels carry the year",
+  );
+
+  const res = (outcome: string, source = "auto") => ({ outcome, source, reason: "" }) as never;
+  const calls = [
+    { id: 1, category: "discoveryPhone", date: "2026-01-05" },
+    { id: 2, category: "discoveryZoom", date: "2026-01-20" },
+    { id: 3, category: "discoveryZoom", date: "2026-02-03" },
+    { id: 4, category: "discoveryZoom", date: "2026-02-10" },
+    { id: 5, category: "discoveryPhone", date: "2026-03-01" },
+    { id: 6, category: "discoveryZoom", date: null },
+  ];
+  const outcomes = new Map([
+    [1, res("converted")],
+    [2, res("not_converted")],
+    [3, res("converted", "manual")],
+    [4, res("no_show")],
+    [5, res("pending")],
+    [6, res("pending")],
+  ]);
+  const rep = buildDiscoveryReport({
+    calls,
+    outcomes,
+    from: "2026-01-01",
+    to: "2026-03-31",
+    trendWindow: { n: 2, unit: "months" },
+  });
+  eq(rep.total, 6, "every call counts in the total, dated or not");
+  eq(rep.phone, 2, "phone");
+  eq(rep.zoom, 4, "zoom");
+  eq(rep.counts.converted, 2, "converted");
+  eq(rep.counts.pending, 2, "pending");
+  eq(rep.manualCount, 1, "manual overrides counted");
+  eq(Math.round((rep.rate ?? 0) * 100), 33, "rate = converted ÷ total");
+  eq(rep.months.map((m) => m.total).join(","), "2,2,1", "month totals (undated call in no month)");
+  eq(rep.months.map((m) => m.rate).join(","), "50,50,0", "per-month rate");
+  eq(rep.months.map((m) => m.trend).join(","), "50,50,33", "2-month trailing trend");
+  eq(rep.trendLabel, "2-month", "trend label");
+  eq(rep.rangeLabel, "Jan 1, 2026 – Mar 31, 2026", "range label");
+
+  eq(segmentHeights(rep.months[0], 2).join(","), "85,0,85,0", "segment heights are proportional");
+  eq(
+    segmentHeights({ ...rep.months[0], converted: 1, total: 200 }, 200)[0],
+    3,
+    "1 call still shows",
+  );
+
+  const mail = discoveryReportEmail(rep, {
+    note: "For the <board>",
+    sentBy: "a@b.org",
+    generatedOn: "2026-04-01",
+  });
+  eq(mail.subject, "Discovery call metrics: Jan 1, 2026 – Mar 31, 2026", "subject");
+  eq(mail.html.includes("For the &lt;board&gt;"), true, "note is escaped");
+  eq(mail.html.includes("<img"), false, "no images: the graph is drawn in the body");
+  eq(mail.html.includes("<script"), false, "no script");
+  eq(mail.text.includes("Jan | 1 | 0 | 1 | 0 | 2 | 50% | 50%"), true, "plain-text table row");
+  const empty = buildDiscoveryReport({
+    calls: [],
+    outcomes: new Map(),
+    from: "2026-01-01",
+    to: "2026-01-31",
+    trendWindow: { n: 3, unit: "months" },
+  });
+  eq(empty.rate, null, "no calls → no rate");
+  eq(
+    discoveryReportEmail(empty, { generatedOn: "2026-02-01" }).html.includes("No discovery calls"),
+    true,
+    "empty range says so",
+  );
+
+  eq(isValidReportRange("2026-01-01", "2026-12-03"), true, "valid range");
+  eq(isValidReportRange("2026-02-30", "2026-12-03"), false, "impossible date refused");
+  eq(isValidReportRange("2026-12-03", "2026-01-01"), false, "reversed range refused");
+  eq(isValidReportRange("2020-01-01", "2026-12-03"), false, "over 60 months refused");
+  eq(isValidReportRange("2026-01-01'; drop", "2026-12-03"), false, "junk refused");
+
+  const T = "2026-12-03";
+  const rng = (s: string) => {
+    const r = parseReportRange(s, T);
+    return `${r.from}..${r.to}`;
+  };
+  eq(rng("Discovery graph please"), "2026-01-01..2026-12-03", "default = this year to date");
+  eq(rng("Fwd: discovery graph last 6 months"), "2026-07-01..2026-12-03", "last 6 months");
+  eq(rng("discovery last 12 mo"), "2026-01-01..2026-12-03", "last 12 mo");
+  eq(rng("discovery last month"), "2026-11-01..2026-11-30", "last month");
+  eq(rng("discovery this month"), "2026-12-01..2026-12-03", "this month");
+  eq(rng("discovery last quarter"), "2026-07-01..2026-09-30", "last quarter");
+  eq(rng("discovery this quarter"), "2026-10-01..2026-12-03", "this quarter");
+  eq(rng("discovery last year"), "2025-01-01..2025-12-31", "last year");
+  eq(rng("discovery graph 2025"), "2025-01-01..2025-12-31", "a named year");
+  eq(rng("discovery graph 2026"), "2026-01-01..2026-12-03", "the current year = to date");
+  eq(rng("discovery all time"), "2024-01-01..2026-12-03", "all time = the synced three years");
+  eq(
+    parseReportRange("discovery last month", "2026-01-15").from,
+    "2025-12-01",
+    "last month across a year",
+  );
+  eq(isDiscoveryReportRequest("RE: Discovery graph"), true, "request recognised");
+  eq(
+    isDiscoveryReportRequest("(#123) Gmail Forwarding Confirmation"),
+    false,
+    "other mail is not a request",
+  );
+
+  eq(parseFromAddress("Ann Lee <Ann@X.org>"), "ann@x.org", "address out of a From header");
+  eq(parseFromAddress("ann@x.org"), "ann@x.org", "bare address");
+  eq(parseFromAddress("Ann Lee"), null, "no address");
+  const rec = parseReportRecipients(
+    JSON.stringify(["A@x.org", "a@x.org", " b@y.org ", "nope", ""]),
+  );
+  eq(rec.valid.join(","), "a@x.org,b@y.org", "recipients lower-cased and de-duplicated");
+  eq(rec.invalid.join(","), "nope", "bad entries reported");
+  eq(parseReportRecipients("garbage").valid.length, 0, "junk list reads empty");
+  eq(
+    serializeReportRecipients([" a@x.org ", "", "a@x.org"]),
+    '["a@x.org"]',
+    "serialize trims + dedupes",
+  );
+
+  const base = {
+    subject: "discovery graph",
+    recipients: ["ann@x.org"],
+    ownAddresses: ["pay@send.hjg.org"],
+    recentSentAt: [] as string[],
+    today: T,
+    nowMs: Date.parse("2026-12-03T15:00:00Z"),
+  };
+  const ok = decideInbound({ ...base, from: "Ann <ann@x.org>" });
+  eq(ok.action === "reply" && ok.to, "ann@x.org", "listed sender gets a reply, to themselves");
+  const why = (d: ReturnType<typeof decideInbound>) => (d.action === "ignore" ? d.reason : "reply");
+  eq(
+    why(decideInbound({ ...base, from: "eve@evil.org" })).includes("isn't on"),
+    true,
+    "stranger ignored",
+  );
+  eq(
+    why(decideInbound({ ...base, from: "ann@x.org", subject: "lunch?" })).includes("Subject"),
+    true,
+    "other subjects ignored",
+  );
+  eq(
+    why(decideInbound({ ...base, from: "HJG <pay@send.hjg.org>" })).includes("loop"),
+    true,
+    "own address ignored",
+  );
+  eq(why(decideInbound({ ...base, from: "" })).includes("sender"), true, "no sender ignored");
+  eq(
+    why(
+      decideInbound({ ...base, from: "ann@x.org", recentSentAt: ["2026-12-03T14:59:30Z"] }),
+    ).includes("moments"),
+    true,
+    "second request inside 2 minutes ignored",
+  );
+  eq(
+    why(
+      decideInbound({
+        ...base,
+        from: "ann@x.org",
+        recentSentAt: Array.from({ length: 10 }, () => "2026-12-03T01:00:00Z"),
+      }),
+    ).includes("Daily"),
+    true,
+    "daily limit",
+  );
+  eq(
+    todayInZone("America/New_York", new Date("2026-12-04T03:00:00Z")),
+    "2026-12-03",
+    "today follows the org's timezone",
+  );
+}
+
 console.log("");
 if (failures === 0) {
   console.log("All checks passed.");

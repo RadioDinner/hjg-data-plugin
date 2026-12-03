@@ -91,6 +91,32 @@ export const HELP_ARTICLES: Record<string, HelpArticle> = {
 - \`ca_offering_submissions\` for offering \`42840\`, the discovery appointments, and any \`discovery_outcomes\` overrides. Pure resolver in \`lib/conversion.ts\`.`,
   },
 
+  "metrics.emailReport": {
+    title: "Emailing the discovery graph",
+    body: `Send the **Discovery calls → conversion** graph and its numbers by email — with the **Email graph** button on that card, or by emailing a request and letting the app reply.
+
+### What the email contains
+- The headline numbers, the graph (calls per month, colored by outcome) and the month-by-month table. The **%** under each month is the trailing conversion-rate trend (the card's line).
+- The graph is drawn in the email itself, not attached as a picture, so there is nothing to download and it survives a forward.
+- The server rebuilds the numbers from the same data as the card. The bars are always colored by outcome; the card's Zoom / Phone bar split and Compare mode are not carried into the email.
+
+### The button
+- **Email graph** sends the range on screen (Period A) to the **saved recipient list**. The dialog shows the exact email first, and lets you add a short note.
+- The list lives in **Company options → Reports → Report recipients** (one address per line). Everyone on the list sees the other addresses.
+
+### Asking by email
+- A request is an email whose **subject contains the word "discovery"**, for example *discovery graph*. Add a period if you want one: *last 6 months*, *last month*, *this quarter*, *last quarter*, *last year*, *2025*, *all time*. With no period you get this year to date.
+- It is answered **only when the sender is on the recipient list**, and the reply goes **only to that sender**. Anything else is logged and ignored.
+- Limits: one reply per sender every 2 minutes, 10 a day.
+- How a request reaches the app: a rule in your own mailbox passes matching emails on to the app's receiving address (Resend). In Gmail use a filter with **Forward it to**; in Outlook / Microsoft 365 use a rule with **Redirect to** (not Forward), so the original sender is kept.
+
+### Recent sends and emailed requests
+- The dialog lists the latest sends and every emailed request with its result and, when ignored, the reason. Gmail's forwarding-confirmation email shows up here too; its code is in the subject line.
+
+### Source
+- \`lib/discoveryReport.ts\` (model, email, request rules), \`lib/discoveryData.ts\` (queries shared with the card), \`api/send-report.ts\`, \`api/report-inbound.ts\`. Log: \`report_emails\` (migration 9958).`,
+  },
+
   "metrics.compare": {
     title: "Compare mode (Period A vs Period B)",
     body: `Compares two periods side by side.

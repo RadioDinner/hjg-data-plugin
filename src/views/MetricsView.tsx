@@ -76,6 +76,8 @@ import {
 import { ExploreModal } from "../components/ExploreModal";
 import { JyfCohortSettingsModal } from "../components/JyfCohortSettingsModal";
 import { FreedomReviewModal } from "../components/FreedomReviewModal";
+import { EmailReportModal } from "../components/EmailReportModal";
+import { monthBuckets } from "../../lib/discoveryReport";
 import { HelpButton } from "../components/HelpDrawer";
 import { CollapsibleCard } from "../components/Collapsible";
 import { PipelineTimingCard } from "../components/PipelineTimingCard";
@@ -114,7 +116,6 @@ const PALETTE = [
   "#fb7185",
   "#a3e635",
 ];
-const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function shortType(name: string): string {
   const n = name.replace(/^\*\s*/, "").trim();
@@ -192,27 +193,6 @@ function presetRange(key: PresetKey): { from: string; to: string } {
       // Only the last three years are synced, so "all" spans that window.
       return { from: `${y - 2}-01-01`, to: ymd(now) };
   }
-}
-
-function monthBuckets(from: string, to: string): { key: string; label: string }[] {
-  const [fy, fm] = from.split("-").map(Number);
-  const [ty, tm] = to.split("-").map(Number);
-  if (!fy || !ty || fy > ty || (fy === ty && fm > tm)) return [];
-  const multiYear = fy !== ty;
-  const out: { key: string; label: string }[] = [];
-  let y = fy;
-  let mo = fm;
-  while (y < ty || (y === ty && mo <= tm)) {
-    const label = SHORT[mo - 1] + (multiYear ? ` ’${String(y).slice(2)}` : "");
-    out.push({ key: `${y}-${pad2(mo)}`, label });
-    mo++;
-    if (mo > 12) {
-      mo = 1;
-      y++;
-    }
-    if (out.length > 60) break; // safety
-  }
-  return out;
 }
 
 // --- per-period reductions (shared by Period A and Period B so a comparison is
@@ -332,6 +312,7 @@ function StatDelta({ now, before }: { now: number; before: number }) {
 
 function ChartCard({
   title,
+  email,
   children,
   extra,
   table,
@@ -356,6 +337,8 @@ function ChartCard({
   // card's own settings (e.g. §005's cohort settings). `badge` shows how many
   // settings are in effect, so a tweaked card is recognizable at a glance.
   settings?: { onClick: () => void; title: string; badge?: number };
+  // An "Email graph" button in the actions row (the card's emailed report).
+  email?: { onClick: () => void; title: string };
   // For a long table (e.g. §004's one row per mentee): the table sits under its
   // own ▸ toggle (remembered per card) and, when open, in a fixed-height box
   // that scrolls with the header row pinned, so the cards below stay in reach.
@@ -422,6 +405,11 @@ function ChartCard({
               title={exportCsv?.title ?? "Download the per-month aggregated table as CSV"}
             >
               Export CSV
+            </button>
+          )}
+          {email && (
+            <button className="btn btn--sm" onClick={email.onClick} title={email.title}>
+              Email graph
             </button>
           )}
           {onExplore && (
@@ -645,6 +633,7 @@ export function MetricsView() {
   const [outcomes, setOutcomes] = useState<Map<number, ResolvedOutcome>>(new Map());
   const [selectedTypes, setSelectedTypes] = useState<Set<string> | null>(null);
   const [meetingsMode, setMeetingsMode] = useState<"total" | "compare">("total");
+  const [emailReportOpen, setEmailReportOpen] = useState(false);
   // Discovery → conversion card view toggles (both default on = current behavior).
   // Outcome coloring stacks the bars by converted/pending/not-converted/no-show;
   // channel split textures each segment (Zoom solid, Phone grid). Either can be
@@ -2184,6 +2173,10 @@ export function MetricsView() {
                 </>
               }
               table={compareMode ? conversionCompareTable : conversionTable}
+              email={{
+                onClick: () => setEmailReportOpen(true),
+                title: "Email this graph and its numbers to the saved recipient list",
+              }}
               onExplore={exploreDiscoveryRaw}
             >
               <ComposedChart
@@ -2826,6 +2819,14 @@ export function MetricsView() {
       )}
 
       {explore && <ExploreModal {...explore} onClose={() => setExplore(null)} />}
+      {emailReportOpen && (
+        <EmailReportModal
+          from={from}
+          to={to}
+          onSent={() => undefined}
+          onClose={() => setEmailReportOpen(false)}
+        />
+      )}
       {freedomReviewOpen && freedomReport && (
         <FreedomReviewModal
           report={freedomReport}

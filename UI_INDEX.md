@@ -84,3 +84,4 @@ Ranges are mnemonic: `0xx` Metrics · `1xx` Journeys · `2xx` Pay/Build · `3xx`
 | 909 | `modal.hourlyPaymentSent` | Payment sent — Melio reference dialog (§206) | `HourlyPayView` modal |
 | 910 | `metrics.jyfCohortSettings` | §005 cohort settings — which engagement names count | `JyfCohortSettingsModal` |
 | 911 | `metrics.freedomReview` | §004 review mentees — measured mentees + confirm / set Graduated / Quit / Active | `FreedomReviewModal` |
+| 912 | `metrics.emailReport` | §003 Email graph — preview, saved recipients, send, recent sends + emailed requests | `EmailReportModal` |

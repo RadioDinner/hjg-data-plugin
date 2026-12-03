@@ -13,6 +13,7 @@
 //                   JSON string {n, unit} (see lib/conversionTrend.ts).
 //   - "list":       an editable list of names (one per line). Its stored value is
 //                   a JSON string (array of strings).
+//   - "emailList":  like "list", but of email addresses and allowed to be empty.
 
 import { serializeStageColorConfig, DEFAULT_STAGE_COLOR_CONFIG } from "../lib/stageColors";
 import { serializeTrendWindow, DEFAULT_TREND_WINDOW } from "../lib/conversionTrend";
@@ -21,13 +22,15 @@ import {
   DEFAULT_TRANSITION_OPTIONS,
   MENTEE_TRANSITION_OPTIONS_KEY,
 } from "../lib/transitionOptions";
+import { REPORT_RECIPIENTS_KEY } from "../lib/discoveryReport";
 
 export interface CompanyOptionChoice {
   value: string;
   label: string;
 }
 
-export type CompanyOptionType = "select" | "stageColors" | "duration" | "action" | "list";
+export type CompanyOptionType =
+  "select" | "stageColors" | "duration" | "action" | "list" | "emailList";
 
 export interface CompanyOption {
   key: string; // app_settings key
@@ -111,6 +114,20 @@ export const COMPANY_OPTIONS: CompanyOption[] = [
       "Needs migration 9967_mentee_transition_options.sql applied to persist.",
     default: serializeTransitionOptions(DEFAULT_TRANSITION_OPTIONS),
     type: "list",
+    choices: [],
+  },
+  {
+    key: REPORT_RECIPIENTS_KEY,
+    section: "Reports",
+    label: "Report recipients",
+    help:
+      "Who the Metrics “Discovery calls → conversion” graph is emailed to when you click " +
+      "“Email graph” on that card. One email address per line. The same list decides who " +
+      "may ask for the graph by email: a request is answered only when it comes from an " +
+      "address on this list, and the reply goes only to that address. " +
+      "Needs migration 9958_report_emails.sql applied to persist.",
+    default: "[]",
+    type: "emailList",
     choices: [],
   },
 ];

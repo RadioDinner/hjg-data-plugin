@@ -1,0 +1,7 @@
+--- 2026-12-03 20:44 ---
+I want to be able to email out the graph of the discovery call metrics, by either clicking a button or having my email auto respond to a request for it
+--- 2026-12-03 20:46 ---
+[AskUserQuestion answers]
+Scope: Both now
+Recipients (button): A saved list
+Auto-reply: My own mailbox

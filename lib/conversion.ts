@@ -2,7 +2,7 @@
 // (src/db.ts) feeds it purchase dates and manual overrides; the verify harness
 // exercises it directly. The rule and its knobs live in config.ts.
 
-import { DISCOVERY_DECISION_WINDOW_DAYS } from "./config";
+import { DISCOVERY_DECISION_WINDOW_DAYS } from "./config.js";
 
 export type DiscoveryOutcomeValue = "converted" | "not_converted" | "pending" | "no_show";
 

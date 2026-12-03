@@ -4,11 +4,12 @@
 
 import { supabase } from "./lib/supabase";
 import {
-  CONVERSION_OFFERING_IDS,
-  PIPELINE_TIERS,
-  engagementTier,
-  type PipelineTier,
-} from "../lib/config";
+  loadConversionPurchases,
+  loadManualOutcomes,
+  loadResolvedOutcomes,
+  pageDiscoveryAppointments,
+} from "../lib/discoveryData";
+import { PIPELINE_TIERS, engagementTier, type PipelineTier } from "../lib/config";
 import {
   computeJyfVsMentoring,
   computeJyfVsMentoringAsOf,
@@ -511,27 +512,7 @@ export type {
 async function fetchConversionPurchasesByClient(
   clientIds: number[],
 ): Promise<Map<number, string[]>> {
-  const out = new Map<number, string[]>();
-  if (!clientIds.length || !CONVERSION_OFFERING_IDS.length) return out;
-  const chunk = 200;
-  for (let i = 0; i < clientIds.length; i += chunk) {
-    const slice = clientIds.slice(i, i + chunk);
-    const { data, error } = await supabase
-      .from("ca_offering_submissions")
-      .select("client_id,date_added")
-      .in("offering_id", CONVERSION_OFFERING_IDS)
-      .in("client_id", slice)
-      .not("date_added", "is", null);
-    if (error) throw new Error(error.message);
-    for (const r of (data ?? []) as { client_id: number | null; date_added: string | null }[]) {
-      if (r.client_id == null || r.date_added == null) continue;
-      const arr = out.get(r.client_id);
-      if (arr) arr.push(r.date_added);
-      else out.set(r.client_id, [r.date_added]);
-    }
-  }
-  for (const arr of out.values()) arr.sort();
-  return out;
+  return loadConversionPurchases(supabase, clientIds);
 }
 
 // A discovery-call appointment pulled from the CA mirror, joined with whatever
@@ -788,36 +769,8 @@ async function pageAppts(
 // the scheduled date when date_added isn't populated yet (e.g. before a re-sync
 // backfills it), so the metric is never blank during the transition.
 async function pageDiscovery(from: string, to: string): Promise<PagedAppt[]> {
-  const pageSize = 1000;
-  const out: PagedAppt[] = [];
-  for (let f = 0; ; f += pageSize) {
-    const { data, error } = await supabase
-      .from("ca_appointments")
-      .select("id,category,name,client_id,coach_id,start_date,date_added")
-      .in("category", ["discoveryPhone", "discoveryZoom"])
-      .eq("status", "A")
-      .or(
-        `and(date_added.gte.${from},date_added.lte.${to}),and(date_added.is.null,start_date.gte.${from},start_date.lte.${to})`,
-      )
-      .order("id", { ascending: true })
-      .range(f, f + pageSize - 1);
-    if (error) throw new Error(error.message);
-    const batch = (data ?? []) as Record<string, unknown>[];
-    for (const r of batch) {
-      out.push({
-        id: r.id as number,
-        category: r.category as ApptCategory,
-        is_group: false,
-        name: r.name as string,
-        date: (r.date_added as string | null) ?? (r.start_date as string | null) ?? null,
-        start_raw: null,
-        client_id: (r.client_id as number | null) ?? null,
-        coach_id: (r.coach_id as number | null) ?? null,
-      });
-    }
-    if (batch.length < pageSize) break;
-  }
-  return out;
+  const rows = await pageDiscoveryAppointments(supabase, from, to);
+  return rows.map((r) => ({ ...r, is_group: false, start_raw: null }));
 }
 
 // Appointments that count within [from, to] (inclusive, YYYY-MM-DD), status
@@ -886,24 +839,7 @@ export async function fetchRangeAppointments(from: string, to: string): Promise<
 export async function fetchOutcomesByAppointment(
   apptIds: number[],
 ): Promise<Map<number, DiscoveryOutcomeValue>> {
-  const out = new Map<number, DiscoveryOutcomeValue>();
-  const chunk = 200;
-  for (let i = 0; i < apptIds.length; i += chunk) {
-    const slice = apptIds.slice(i, i + chunk);
-    if (!slice.length) break;
-    const { data, error } = await supabase
-      .from("discovery_outcomes")
-      .select("appointment_id,outcome")
-      .in("appointment_id", slice);
-    if (error) throw new Error(error.message);
-    for (const o of (data ?? []) as {
-      appointment_id: number | null;
-      outcome: DiscoveryOutcomeValue;
-    }[]) {
-      if (o.appointment_id != null) out.set(o.appointment_id, o.outcome);
-    }
-  }
-  return out;
+  return loadManualOutcomes(supabase, apptIds);
 }
 
 // Resolve each discovery appointment to its outcome (manual override or the
@@ -911,29 +847,7 @@ export async function fetchOutcomesByAppointment(
 export async function fetchResolvedOutcomes(
   appts: { id: number; clientId: number | null; date: string | null }[],
 ): Promise<Map<number, ResolvedOutcome>> {
-  const result = new Map<number, ResolvedOutcome>();
-  if (!appts.length) return result;
-  const clientIds = [
-    ...new Set(appts.map((a) => a.clientId).filter((x): x is number => x != null)),
-  ];
-  const [manualMap, purchasesByClient] = await Promise.all([
-    fetchOutcomesByAppointment(appts.map((a) => a.id)),
-    fetchConversionPurchasesByClient(clientIds),
-  ]);
-  const today = todayYmd();
-  for (const a of appts) {
-    const purchases = a.clientId != null ? (purchasesByClient.get(a.clientId) ?? []) : [];
-    result.set(
-      a.id,
-      resolveDiscoveryOutcome({
-        callDate: a.date,
-        manual: manualMap.get(a.id) ?? null,
-        conversionPurchaseDates: purchases,
-        today,
-      }),
-    );
-  }
-  return result;
+  return loadResolvedOutcomes(supabase, appts, todayYmd());
 }
 
 // Timestamp of the most recent successful sync (data freshness).
@@ -3652,4 +3566,42 @@ export function lastSentPaystubEmail(
 export async function deletePaystub(id: string): Promise<void> {
   const { error } = await supabase.from("paystubs").delete().eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+// --- Report email log (report_emails, 9958) ---
+// Written only by the server (/api/send-report, /api/report-inbound); staff read
+// it to see what went out, and which emailed requests were ignored and why.
+export interface ReportEmailRecord {
+  id: string;
+  createdAt: string;
+  source: "button" | "inbound";
+  status: "sent" | "failed" | "ignored" | "received";
+  toEmails: string[];
+  requestedBy: string | null;
+  subject: string | null;
+  rangeFrom: string | null;
+  rangeTo: string | null;
+  reason: string | null;
+}
+
+// Newest first. Empty (never throws) when the table doesn't exist yet.
+export async function fetchReportEmailLog(limit = 12): Promise<ReportEmailRecord[]> {
+  const { data, error } = await supabase
+    .from("report_emails")
+    .select("id,created_at,source,status,to_emails,requested_by,subject,range_from,range_to,reason")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) return [];
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    createdAt: String(r.created_at),
+    source: r.source as ReportEmailRecord["source"],
+    status: r.status as ReportEmailRecord["status"],
+    toEmails: Array.isArray(r.to_emails) ? (r.to_emails as string[]) : [],
+    requestedBy: (r.requested_by as string | null) ?? null,
+    subject: (r.subject as string | null) ?? null,
+    rangeFrom: (r.range_from as string | null) ?? null,
+    rangeTo: (r.range_to as string | null) ?? null,
+    reason: (r.reason as string | null) ?? null,
+  }));
 }

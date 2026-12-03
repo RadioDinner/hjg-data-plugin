@@ -16,6 +16,7 @@ import {
   type TrendUnit,
 } from "../db";
 import { HelpButton } from "../components/HelpDrawer";
+import { parseReportRecipients, serializeReportRecipients } from "../../lib/discoveryReport";
 import { CollapsibleCard } from "../components/Collapsible";
 import { PayGroupsCard } from "../components/PayGroupsCard";
 
@@ -124,6 +125,15 @@ export function CompanyOptionsView() {
                           onSave={(v) => change(o, v)}
                           disabled={savingKey === o.key}
                         />
+                      ) : o.type === "emailList" ? (
+                        <ListControl
+                          value={valueOf(o)}
+                          onSave={(v) => change(o, v)}
+                          disabled={savingKey === o.key}
+                          parse={parseEmailList}
+                          serialize={serializeReportRecipients}
+                          flag={flagEmailList}
+                        />
                       ) : o.type === "action" ? (
                         <button
                           type="button"
@@ -170,33 +180,59 @@ export function CompanyOptionsView() {
 // An editable list of names, one per line (e.g. the "Transition to…" options).
 // Stores a JSON string (array); parses defensively and saves on blur so
 // mid-typing never spams the DB.
+// Report recipients ("emailList"): every entry stays visible, bad ones flagged.
+function parseEmailList(raw: string): string[] {
+  const r = parseReportRecipients(raw);
+  return [...r.valid, ...r.invalid];
+}
+function flagEmailList(items: string[]): string | null {
+  const bad = parseReportRecipients(JSON.stringify(items)).invalid;
+  return bad.length ? `Not an email address: ${bad.join(", ")}` : null;
+}
+
 function ListControl({
   value,
   onSave,
   disabled,
+  parse = parseTransitionOptions,
+  serialize = serializeTransitionOptions,
+  flag,
 }: {
   value: string;
   onSave: (serialized: string) => void;
   disabled?: boolean;
+  // Default: the Transition-to list (never empty). Other lists pass their own.
+  parse?: (raw: string) => string[];
+  serialize?: (items: string[]) => string;
+  flag?: (items: string[]) => string | null; // a warning about the current entries
 }) {
-  const [draft, setDraft] = useState(() => parseTransitionOptions(value).join("\n"));
+  const [draft, setDraft] = useState(() => parse(value).join("\n"));
   const lastValueRef = useRef(value);
   // Re-seed from the stored value on external change (ignore our own save echo).
   useEffect(() => {
     if (value !== lastValueRef.current) {
       lastValueRef.current = value;
-      setDraft(parseTransitionOptions(value).join("\n"));
+      setDraft(parse(value).join("\n"));
     }
-  }, [value]);
+  }, [value, parse]);
+
+  const warning = flag
+    ? flag(
+        draft
+          .split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean),
+      )
+    : null;
 
   function commit() {
     const items = draft
       .split("\n")
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
-    const serialized = serializeTransitionOptions(items);
+    const serialized = serialize(items);
     lastValueRef.current = serialized;
-    setDraft(parseTransitionOptions(serialized).join("\n"));
+    setDraft(parse(serialized).join("\n"));
     if (serialized !== value) onSave(serialized);
   }
 
@@ -220,8 +256,9 @@ function ListControl({
         aria-label="List options, one per line"
       />
       <span className="muted" style={{ fontSize: 11 }}>
-        One option per line · saves when you click away
+        One per line · saves when you click away
       </span>
+      {warning && <span style={{ fontSize: 11, color: "var(--warn, #b45309)" }}>{warning}</span>}
     </div>
   );
 }

@@ -1,11 +1,69 @@
 # HJG Data Hub — Handoff
 
 Working notes for resuming this project in a future session. Last updated
-2026-12-02 (session 024c — **§011 expandable stage legs, v0.17.0, MERGED TO `main`**). Read
-**024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
-same day; 023 (§005 cohort settings) follows below.
+2026-12-03 (session 028 — **emailed discovery report, v0.19.0, ON BRANCH, not merged**). Read
+**028** first, then 027 and the 024 sessions below.
 
-## ▶ START HERE (2026-12-02, session 027 — v0.18.0, MERGED TO `main`)
+## ▶ START HERE (2026-12-03, session 028 — v0.19.0, BRANCH `claude/determined-shannon-k8r2sw`, NOT merged)
+
+**What shipped (branch only):** the Metrics §003 "Discovery calls → conversion" graph can be
+emailed two ways, on the user's answers "Both now" / "A saved list" / "My own mailbox".
+
+- **Email graph button** on the §003 card → dialog **§912** (`EmailReportModal`): the exact email
+  in a preview, the saved recipients, an optional note, Send, and the recent sends + emailed
+  requests. Sends the range on screen (Period A) to the saved list.
+- **Saved list:** Company options → **Reports → Report recipients** (`app_settings.report_recipients`,
+  new `emailList` option type; bad entries are flagged and skipped).
+- **Email auto-reply:** `POST /api/report-inbound?key=<REPORT_INBOUND_SECRET>` is Resend's
+  `email.received` webhook. A request = subject contains "discovery" (optional period: last N
+  months, last month, this/last quarter, last year, a year, all time; default this year to date).
+  A reply goes ONLY to the sender and ONLY if the sender is on the saved list. Loop guard (own
+  sending addresses), one handling per message id, 1 reply / 2 min and 10 / day per sender.
+- **The email:** tiles, the graph drawn with table cells in the body (no image), the month table.
+  Server rebuilds the numbers itself. Always colored by outcome; no Zoom/Phone hatch, no Compare.
+
+**Code:** `lib/discoveryData.ts` (discovery queries, take a Supabase client; `src/db.ts` now
+delegates to them, so the card and the email share one implementation), `lib/discoveryReport.ts`
+(pure: model, `monthBuckets` moved here from `MetricsView`, range parsing, recipients,
+`decideInbound`, email HTML/text), `lib/reportSend.ts` (server: settings, Resend call),
+`api/send-report.ts`, `api/report-inbound.ts`, `EmailReportModal.tsx`, `ChartCard` `email` prop.
+Verify **§35**. Help article `metrics.emailReport`. `lib/conversion.ts` import got a `.js` suffix
+(it is now in the server's import closure).
+
+**⚠ USER ACTIONS:**
+1. Apply **`9958_report_emails.sql`** (Supabase SQL Editor, re-runnable): seeds the list key and
+   creates the `report_emails` log. Then add addresses in Company options → Reports.
+2. The button needs nothing else if pay-stub email already works (reuses `RESEND_API_KEY` and
+   `PAYSTUB_FROM`). Optional: `REPORT_FROM` (e.g. `HJG Reports <reports@send.<domain>>`),
+   `REPORT_REPLY_TO`, `REPORT_TZ` (default `America/New_York`).
+3. Auto-reply only: (a) Vercel env `REPORT_INBOUND_SECRET` (a long random string) + redeploy;
+   (b) Resend → Receiving: note the `<id>.resend.app` address; (c) Resend → Webhooks: add
+   `https://<app>/api/report-inbound?key=<that secret>` for event `email.received`; (d) a rule in
+   the user's mailbox passing "discovery" requests to `anything@<id>.resend.app` (Gmail filter
+   "Forward it to"; Microsoft 365 rule "Redirect to", not Forward). Gmail's confirmation code
+   appears in the §912 dialog's recent list (its subject).
+
+**Gates:** typecheck ✓ · verify ✓ (new §35) · lint 0 errors / 14 pre-existing ✓ · prettier ✓ · build ✓.
+Both endpoints were run against a fetch-level fake of Supabase + Resend (preview, send, bad range,
+Resend failure, no auth, wrong key, listed sender, duplicate id, repeat inside 2 min, stranger,
+Gmail confirmation, own address). The email HTML was rendered in headless Chromium (12 and 36
+months). **Not checked:** the §912 dialog in a running app, a real send, Resend's real webhook,
+any real mail client, live data.
+
+**Open / known limits:**
+- **Graph as a picture:** not built. Drawing a PNG on the server needs a new package
+  (`@resvg/resvg-js`); adding a dependency was blocked in the session, so the graph is drawn in
+  the email body. If the user wants an attached/inline image, that install needs their OK.
+- **Webhook auth is a shared secret in the URL**, not Resend's signature: Vercel hands the
+  function a parsed body, and the signature needs the raw bytes. Harm ceiling is low (a caller
+  can only make the app email the report to an address already on the list).
+- The user's mail service is unknown (Gmail vs Microsoft 365); Microsoft 365 tenants often block
+  external auto-forwarding by default.
+- The preview does not show the note (it is added on send).
+- **Next migration number is `9957`.** Not merged to `main`; merge on the user's word
+  (`git fetch origin main` first). Detail: `Session log/028_2026-12-03/session_log.md`.
+
+## ▶ Previous START HERE (2026-12-02, session 027 — v0.18.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it to main", `main` was fast-forwarded to the branch head (no
 merge commit). The chip must read `v0.18.0` once Vercel deploys `main`.
