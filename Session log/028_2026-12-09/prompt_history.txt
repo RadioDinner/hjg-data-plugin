@@ -1,2 +1,5 @@
 --- 2026-12-09 ---
 Using the notion plugin, I want you to look at the "New mentee signups" tasks. DO NOT MAKE CHANGES TO NOTION or ANY SETTINGS OR ACCOUNTS in Coach Accountable. ONLY tell me if it would be possible to automate the new mentee signup tasks.
+
+--- 2026-12-09 ---
+well yes the steps only take a few minutes but they're due date and time sensitive. Some things CANT be completed until a certain date, so this would really just be streamlining. The contact Dave or message Arthur steps could be done by other email or message methods
