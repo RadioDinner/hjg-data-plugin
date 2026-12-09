@@ -3,3 +3,6 @@ Using the notion plugin, I want you to look at the "New mentee signups" tasks. D
 
 --- 2026-12-09 ---
 well yes the steps only take a few minutes but they're due date and time sensitive. Some things CANT be completed until a certain date, so this would really just be streamlining. The contact Dave or message Arthur steps could be done by other email or message methods
+
+--- 2026-12-09 ---
+can you connect to zapier
