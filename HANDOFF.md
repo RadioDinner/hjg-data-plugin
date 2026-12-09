@@ -5,6 +5,14 @@ Working notes for resuming this project in a future session. Last updated
 **024c** first, then 024b (pay-stub wording) and 024 (§004 Meetings to Freedom rebuilt), all the
 same day; 023 (§005 cohort settings) follows below.
 
+## Note (2026-12-09, session 028 — read-only review, no app change)
+
+The user asked whether the Notion "New Mentee Signup" tasks could be automated. This was a
+read-only review: nothing was written to Notion or CA. Short answer: mostly yes through
+documented CA API calls, but removing the $35 setup line from an engagement's Invoicing Plan
+has no API call, and automating would need CA writes, which the repo avoids today. Detail:
+`Session log/028_2026-12-09/session_log.md`. The START HERE below is unchanged.
+
 ## ▶ START HERE (2026-12-02, session 027 — v0.18.0, MERGED TO `main`)
 
 **Merged:** on the user's "merge it to main", `main` was fast-forwarded to the branch head (no

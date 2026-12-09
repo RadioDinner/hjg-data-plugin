@@ -1,0 +1,2 @@
+--- 2026-12-09 ---
+Using the notion plugin, I want you to look at the "New mentee signups" tasks. DO NOT MAKE CHANGES TO NOTION or ANY SETTINGS OR ACCOUNTS in Coach Accountable. ONLY tell me if it would be possible to automate the new mentee signup tasks.
